@@ -21,6 +21,12 @@
         <field name="model">construction.building</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="action_open_plan_editor" type="object"
+                            string="Расставить квартиры на плане" class="btn-primary"
+                            invisible="not id"
+                            groups="base.group_system,construction_core.group_construction_admin"/>
+                </header>
                 <sheet>
                     <group>
                         <group>
@@ -38,6 +44,10 @@
                     </group>
                     <notebook>
                         <page string="Floor Plan" name="plan">
+                            <div class="text-muted mb-2">
+                                Загрузить план из JPG, PNG или PDF, обрезать нужный блок и расставить
+                                квартиры мышкой — кнопка «Расставить квартиры на плане» вверху.
+                            </div>
                             <field name="floor_plan_image" widget="image"
                                    options="{'size': [0, 520]}"/>
                         </page>
@@ -48,8 +58,8 @@
                                     <field name="unit_type"/>
                                     <field name="rooms"/>
                                     <field name="area_total" sum="Total"/>
-                                    <field name="plan_x"/>
-                                    <field name="plan_y"/>
+                                    <field name="plan_x" optional="hide"/>
+                                    <field name="plan_y" optional="hide"/>
                                     <field name="plan_image" widget="image"
                                            options="{'size': [0, 48]}"/>
                                     <field name="apartment_count"/>

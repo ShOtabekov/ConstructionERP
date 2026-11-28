@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="construction_core.PlanEditor">
+        <div class="o_plan_editor o_action h-100 d-flex flex-column">
+            <input type="file" class="d-none" t-ref="file"
+                   accept="image/jpeg,image/png,image/webp,application/pdf,.pdf"
+                   t-on-change="onFileChosen"/>
+
+            <!-- Шапка -->
+            <div class="o_pe_header d-flex align-items-center gap-2 flex-wrap">
+                <div class="me-auto">
+                    <div class="o_pe_title">
+                        План этажа<t t-if="state.building">: <t t-esc="state.building.name"/></t>
+                    </div>
+                    <div class="text-muted small" t-if="state.building and state.building.project_id">
+                        <t t-esc="state.building.project_id[1]"/>
+                        <t t-if="state.layouts.length"> · расставлено <t t-esc="placedCount"/> из <t t-esc="state.layouts.length"/></t>
+                    </div>
+                </div>
+                <t t-if="state.building">
+                    <button class="btn btn-secondary" t-on-click="() => this.pickFile('floor')"
+                            t-att-disabled="state.saving">
+                        <i class="fa fa-upload me-1"/>
+                        <t t-if="state.planUrl">Заменить план этажа</t>
+                        <t t-else="">Загрузить план этажа</t>
+                    </button>
+                    <button class="btn btn-primary" t-on-click="saveAndClose"
+                            t-att-disabled="state.saving">
+                        <i class="fa fa-check me-1"/>Сохранить
+                        <t t-if="dirtyCount"> (<t t-esc="dirtyCount"/>)</t>
+                    </button>
+                </t>
+                <button class="btn"
+                        t-att-class="state.closeArmed ? 'btn-danger' : 'btn-outline-secondary'"
+                        t-on-click="() => this.close()">
+                    <t t-if="state.closeArmed">Закрыть без сохранения</t>
+                    <t t-else="">Закрыть</t>
+                </button>
+            </div>
+
+            <div t-if="state.loading" class="p-5 text-center text-muted">
+                <i class="fa fa-spinner fa-spin"/> Загрузка…
+            </div>
+            <div t-elif="state.error" class="alert alert-warning m-4" role="alert">
+                <t t-esc="state.error"/>
+            </div>
+
+            <!-- Окно загрузки: выбор страницы PDF и обрезка -->
+            <div t-elif="state.upload" class="o_pe_upload flex-grow-1 d-flex flex-column">
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+                    <strong>
+                        <t t-if="state.upload.target === 'floor'">Новый план этажа</t>
+                        <t t-else="">Планировка квартиры</t>
+                    </strong>
+                    <span class="text-muted" t-esc="state.upload.name"/>
+                    <t t-if="state.upload.pages > 1">
+                        <span class="ms-3">Страница</span>
+                        <button class="btn btn-sm btn-outline-secondary"
+                                t-att-disabled="state.upload.page &lt;= 1 or state.upload.rendering"
+                                t-on-click="() => this.renderPdfPage(state.upload.page - 1)">
+                            <i class="fa fa-chevron-left"/>
+                        </button>
+                        <span><t t-esc="state.upload.page"/> из <t t-esc="state.upload.pages"/></span>
+                        <button class="btn btn-sm btn-outline-secondary"
+                                t-att-disabled="state.upload.page >= state.upload.pages or state.upload.rendering"
+                                t-on-click="() => this.renderPdfPage(state.upload.page + 1)">
+                            <i class="fa fa-chevron-right"/>
+                        </button>
+                    </t>
+                    <div class="ms-auto d-flex gap-2">
+                        <button t-if="state.upload.crop" class="btn btn-outline-secondary"
+                                t-on-click="() => this.state.upload.crop = null">
+                            Сбросить выделение
+                        </button>
+                        <button class="btn btn-primary" t-on-click="applyUpload"
+                                t-att-disabled="state.saving or state.upload.rendering or !state.upload.src">
+                            <t t-if="state.upload.crop">Сохранить выделенную часть</t>
+                            <t t-else="">Сохранить целиком</t>
+                        </button>
+                        <button class="btn btn-outline-secondary" t-on-click="cancelUpload">Отмена</button>
+                    </div>
+                </div>
+                <div class="text-muted small mb-2">
+                    Если на листе несколько блоков — выделите мышкой нужную часть, лишнее будет обрезано.
+                </div>
+                <div class="o_pe_upload_view flex-grow-1">
+                    <div t-if="state.upload.rendering" class="p-5 text-center text-muted">
+                        <i class="fa fa-spinner fa-spin"/> Открываю страницу…
+                    </div>
+                    <div t-else="" class="o_pe_crop" t-ref="crop"
+                         t-on-pointerdown="onCropDown" t-on-pointermove="onCropMove"
+                         t-on-pointerup="onCropUp">
+                        <img t-att-src="state.upload.src" alt="Загруженный план" draggable="false"/>
+                        <div t-if="state.upload.crop" class="o_pe_crop_rect"
+                             t-attf-style="left: {{state.upload.crop.x}}%; top: {{state.upload.crop.y}}%; width: {{state.upload.crop.w}}%; height: {{state.upload.crop.h}}%;"/>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Основной экран: план + список квартир -->
+            <div t-else="" class="o_pe_body flex-grow-1 d-flex">
+                <div class="o_pe_plan_area flex-grow-1">
+                    <div t-if="!state.planUrl" class="o_pe_empty">
+                        <i class="fa fa-map-o fa-3x mb-3"/>
+                        <div class="mb-1">У блока ещё нет плана этажа.</div>
+                        <div class="text-muted small mb-3">Подойдёт JPG, PNG или PDF из проекта. Из PDF можно выбрать страницу и обрезать нужный блок.</div>
+                        <button class="btn btn-primary" t-on-click="() => this.pickFile('floor')">
+                            <i class="fa fa-upload me-1"/>Загрузить план этажа
+                        </button>
+                    </div>
+                    <t t-else="">
+                        <div class="text-muted small mb-2">
+                            <t t-if="selected">
+                                Кликните на плане место квартиры
+                                <strong>№<t t-esc="selected.sequence"/></strong>. Метку можно перетащить.
+                            </t>
+                            <t t-else="">Выберите квартиру в списке справа.</t>
+                        </div>
+                        <div class="o_pe_plan" t-ref="plan"
+                             t-on-click="onPlanClick" t-on-pointermove="onPlanMove"
+                             t-on-pointerup="onPlanUp">
+                            <img t-att-src="state.planUrl" alt="План этажа" draggable="false"/>
+                            <t t-foreach="state.layouts" t-as="layout" t-key="layout.id">
+                                <span t-if="isPlaced(layout)" class="o_pe_marker"
+                                      t-att-class="{ 'o_pe_marker_selected': layout.id === state.selectedId }"
+                                      t-attf-style="left: {{layout.x}}%; top: {{layout.y}}%;"
+                                      t-att-title="layout.name"
+                                      t-on-pointerdown="(ev) => this.onMarkerDown(ev, layout)"
+                                      t-on-click.stop="() => {}">
+                                    <t t-esc="layout.sequence"/>
+                                </span>
+                            </t>
+                        </div>
+                    </t>
+                </div>
+
+                <div class="o_pe_side">
+                    <div class="o_pe_side_title">Квартиры типового этажа</div>
+                    <div t-if="!state.layouts.length" class="text-muted small p-3">
+                        В блоке нет планировок квартир. Добавьте их в карточке блока, вкладка «Floor Layout».
+                    </div>
+                    <t t-foreach="state.layouts" t-as="layout" t-key="layout.id">
+                        <div class="o_pe_item"
+                             t-att-class="{ 'o_pe_item_selected': layout.id === state.selectedId }"
+                             t-on-click="() => this.select(layout)">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="o_pe_badge" t-att-class="{ 'o_pe_badge_done': isPlaced(layout) }">
+                                    <t t-esc="layout.sequence"/>
+                                </span>
+                                <div class="flex-grow-1">
+                                    <div t-esc="layout.name"/>
+                                    <div class="small text-muted">
+                                        <t t-if="isPlaced(layout)">на плане</t>
+                                        <t t-else="">не расставлена</t>
+                                        <t t-if="layout.hasPlan"> · есть планировка</t>
+                                    </div>
+                                </div>
+                            </div>
+                            <div t-if="layout.id === state.selectedId" class="o_pe_item_tools mt-2">
+                                <img t-if="layout.hasPlan" t-att-src="unitPlanUrl(layout)"
+                                     class="o_pe_unit_thumb mb-2" alt="Планировка квартиры"/>
+                                <div class="d-flex gap-1 flex-wrap">
+                                    <button class="btn btn-sm btn-outline-secondary"
+                                            t-on-click.stop="() => this.pickFile(layout.id)">
+                                        <i class="fa fa-upload me-1"/>
+                                        <t t-if="layout.hasPlan">Заменить планировку</t>
+                                        <t t-else="">Загрузить планировку</t>
+                                    </button>
+                                    <button t-if="layout.hasPlan" class="btn btn-sm btn-outline-secondary"
+                                            t-on-click.stop="() => this.removeUnitPlan(layout)">
+                                        Убрать планировку
+                                    </button>
+                                    <button t-if="isPlaced(layout)" class="btn btn-sm btn-outline-secondary"
+                                            t-on-click.stop="() => this.removeMarker(layout)">
+                                        Убрать с плана
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

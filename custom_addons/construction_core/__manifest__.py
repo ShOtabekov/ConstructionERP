@@ -1,6 +1,6 @@
 {
     "name": "Construction Core",
-    "version": "19.0.1.12.1",
+    "version": "19.0.1.13.0",
     "category": "Construction",
     "summary": "Construction projects and real estate management",
     "author": "Construction ERP",
@@ -29,6 +29,9 @@
             "construction_core/static/src/scss/apartment_chessboard.scss",
             "construction_core/static/src/license/license_systray.js",
             "construction_core/static/src/license/license_systray.xml",
+            "construction_core/static/src/plan_editor/plan_editor.js",
+            "construction_core/static/src/plan_editor/plan_editor.xml",
+            "construction_core/static/src/plan_editor/plan_editor.scss",
         ],
     },
     "application": True,

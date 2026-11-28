@@ -32,6 +32,17 @@ class ConstructionBuilding(models.Model):
         string="Floor Layout",
     )
 
+    def action_open_plan_editor(self):
+        """Редактор плана: загрузка плана этажа и расстановка квартир."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.client",
+            "tag": "construction_plan_editor",
+            "name": "План этажа: %s" % self.name,
+            "params": {"building_id": self.id},
+            "context": {"active_id": self.id, "active_model": self._name},
+        }
+
     @api.model
     def _fill_rahmoniyon_unit_plans(self):
         """Add per-unit plan images to Rahmoniyon blocks created earlier.

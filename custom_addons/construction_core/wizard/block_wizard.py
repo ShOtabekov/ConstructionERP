@@ -10,10 +10,10 @@ from .rahmoniyon_preset import (
     unit_image_path,
 )
 
-PRESET_SELECTION = [("custom", "Manual")] + [
+RAHMONIYON_PRESETS = [
     (key, "Rahmoniyon — %s" % data["name"])
     for key, data in RAHMONIYON_BLOCKS.items()
-] + [("all", "Rahmoniyon — all 5 blocks")]
+] + [("all", "Rahmoniyon — все 5 блоков")]
 
 
 class ConstructionBlockWizard(models.TransientModel):
@@ -28,7 +28,8 @@ class ConstructionBlockWizard(models.TransientModel):
         or self.env["construction.project"].search([], limit=1),
     )
     preset = fields.Selection(
-        PRESET_SELECTION, string="Template", default="custom", required=True,
+        selection="_preset_selection", string="Template", default="custom",
+        required=True,
     )
     name = fields.Char(string="Block Name")
     code = fields.Char(string="Block Code")
@@ -53,6 +54,16 @@ class ConstructionBlockWizard(models.TransientModel):
         "construction.block.wizard.line", "wizard_id", string="Floor Layout",
     )
     summary = fields.Char(compute="_compute_summary")
+
+    @api.model
+    def _preset_selection(self):
+        """Шаблоны Rahmoniyon показываются только в базе с этим ЖК —
+        у других застройщиков блок создаётся вручную."""
+        selection = [("custom", "Вручную")]
+        if self.env["construction.project"].sudo().search_count(
+                [("name", "ilike", "rahmoniyon")]):
+            selection += RAHMONIYON_PRESETS
+        return selection
 
     # ------------------------------------------------------------------
 
@@ -237,6 +248,9 @@ class ConstructionBlockWizard(models.TransientModel):
         buildings = self.env["construction.building"]
         for spec in self._block_specs():
             buildings |= self._create_block(spec)
+        if len(buildings) == 1 and self.preset == "custom":
+            # Сразу к плану: загрузить его и расставить квартиры
+            return buildings.action_open_plan_editor()
         return {
             "type": "ir.actions.client",
             "tag": "construction_apartment_chessboard",
