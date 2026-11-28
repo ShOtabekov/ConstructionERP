@@ -7,12 +7,20 @@
         <field name="inherit_id" ref="construction_sales.view_construction_contract_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
+                <field name="has_contract_template" invisible="1"/>
+                <field name="has_annex_template" invisible="1"/>
+                <button name="action_print_template_contract" type="object"
+                        string="Договор" icon="fa-print" class="btn-secondary"
+                        invisible="state == 'draft' or not has_contract_template"/>
+                <button name="action_print_template_annex" type="object"
+                        string="Приложение" icon="fa-print" class="btn-secondary"
+                        invisible="state == 'draft' or not has_annex_template"/>
                 <button name="%(construction_finance.action_report_contract_tj)d" type="action"
                         string="Шартнома" icon="fa-print" class="btn-secondary"
-                        invisible="state == 'draft'"/>
+                        invisible="state == 'draft' or has_contract_template"/>
                 <button name="%(construction_finance.action_report_schedule_tj)d" type="action"
                         string="Замимаи 1" icon="fa-print" class="btn-secondary"
-                        invisible="state == 'draft'"/>
+                        invisible="state == 'draft' or has_contract_template"/>
                 <button name="%(construction_finance.action_report_schedule_ru)d" type="action"
                         string="График (рус.)" icon="fa-print" class="btn-secondary"
                         invisible="state == 'draft'"/>

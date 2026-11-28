@@ -66,7 +66,8 @@ class ConstructionProject(models.Model):
 
     @api.model
     def _fill_print_defaults(self):
-        for project in self.search([]):
+        # Реквизиты Rahmoniyon — только для этого ЖК; у других застройщиков свои
+        for project in self.search([("name", "ilike", "rahmoniyon")]):
             vals = {k: v for k, v in PROJECT_PRINT_DEFAULTS.items() if not project[k]}
             if vals:
                 project.write(vals)

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="action_report_contract_template" model="ir.actions.report">
+        <field name="name">Договор (по шаблону ЖК)</field>
+        <field name="model">construction.contract</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">construction_finance.report_contract_template</field>
+        <field name="report_file">construction_finance.report_contract_template</field>
+        <field name="print_report_name">'Договор %s' % (object.number_print)</field>
+        <field name="paperformat_id" ref="paperformat_construction_doc"/>
+    </record>
+
+    <record id="action_report_annex_template" model="ir.actions.report">
+        <field name="name">Приложение (по шаблону ЖК)</field>
+        <field name="model">construction.contract</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">construction_finance.report_annex_template</field>
+        <field name="report_file">construction_finance.report_annex_template</field>
+        <field name="print_report_name">'Приложение %s' % (object.number_print)</field>
+        <field name="paperformat_id" ref="paperformat_construction_doc"/>
+    </record>
+
+    <template id="contract_template_page">
+        <t t-call="web.basic_layout">
+            <div class="page o_contract_tpl"
+                 t-attf-style="font-family: 'Times New Roman', serif; font-size: {{o._template_font_size(kind)}}px; line-height: 1.3;">
+                <style>
+                    .o_contract_tpl p { margin: 0 0 4px; text-align: justify; }
+                    .o_contract_tpl table { width: 100%; border-collapse: collapse; }
+                    .o_contract_tpl td { vertical-align: top; }
+                    .o_contract_tpl h1, .o_contract_tpl h2, .o_contract_tpl h3 { text-align: center; font-size: 1.1em; margin: 6px 0; }
+                </style>
+                <t t-out="o._render_contract_template(kind)"/>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_contract_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="kind" t-value="'contract'"/>
+                <t t-call="construction_finance.contract_template_page"/>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_annex_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="kind" t-value="'annex'"/>
+                <t t-call="construction_finance.contract_template_page"/>
+            </t>
+        </t>
+    </template>
+</odoo>
