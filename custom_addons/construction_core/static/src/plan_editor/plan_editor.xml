@@ -18,6 +18,18 @@
                     </div>
                 </div>
                 <t t-if="state.building">
+                    <div class="dropdown" t-if="state.copySources.length and !state.variantId">
+                        <button class="btn btn-outline-secondary"
+                                t-on-click="() => this.state.copyOpen = !this.state.copyOpen">
+                            <i class="fa fa-clone me-1"/>Скопировать с блока
+                        </button>
+                        <div class="dropdown-menu" t-att-class="{ show: state.copyOpen }">
+                            <t t-foreach="state.copySources" t-as="src" t-key="src.id">
+                                <a href="#" class="dropdown-item"
+                                   t-on-click.prevent="() => this.copyFrom(src)" t-esc="src.name"/>
+                            </t>
+                        </div>
+                    </div>
                     <button class="btn btn-secondary" t-on-click="() => this.pickFile('floor')"
                             t-att-disabled="state.saving">
                         <i class="fa fa-upload me-1"/>
@@ -40,11 +52,11 @@
 
             <div t-if="!state.loading and !state.upload and state.variants.length > 1"
                  class="o_pe_tabs d-flex gap-1 flex-wrap">
-                <t t-foreach="state.variants" t-as="variant" t-key="variant.id">
+                <t t-foreach="state.variants" t-as="v" t-key="v.id">
                     <button class="btn btn-sm"
-                            t-att-class="variant.id === state.variantId ? 'btn-primary' : 'btn-outline-secondary'"
-                            t-on-click="() => this.switchVariant(variant)">
-                        <t t-esc="variant.label"/>
+                            t-att-class="v.id === state.variantId ? 'btn-primary' : 'btn-outline-secondary'"
+                            t-on-click="() => this.switchVariant(v)">
+                        <t t-esc="v.label"/>
                     </button>
                 </t>
             </div>

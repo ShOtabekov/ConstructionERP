@@ -65,6 +65,8 @@ export class PlanEditor extends Component {
             closeArmed: false,
             upload: null,
             imageVersion: 1,
+            copySources: [],
+            copyOpen: false,
         });
         this.drag = null;
         this.cropDrag = null;
@@ -86,6 +88,8 @@ export class PlanEditor extends Component {
         try {
             await this.loadBuilding();
             await this.loadVariants();
+            this.state.copySources = await this.orm.call(
+                "construction.building", "plan_copy_sources", [[this.buildingId]]);
             if (this.state.variants.some((v) => v.id === this.startVariant)) {
                 this.state.variantId = this.startVariant;
             }
@@ -510,6 +514,19 @@ export class PlanEditor extends Component {
         } finally {
             this.state.saving = false;
         }
+    }
+
+    async copyFrom(source) {
+        this.state.copyOpen = false;
+        const count = await this.orm.call(
+            "construction.building", "copy_plan_from", [[this.buildingId], source.id]);
+        this.state.dirty = {};
+        this.state.loading = true;
+        await this.load();
+        this.state.imageVersion++;
+        this.notification.add(
+            `План скопирован из «${source.name}»: квартир расставлено ${count}.`,
+            { type: "success" });
     }
 
     async removeUnitPlan(layout) {

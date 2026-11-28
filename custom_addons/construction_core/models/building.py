@@ -43,6 +43,32 @@ class ConstructionBuilding(models.Model):
         string="Нумерация", default="floor", required=True,
     )
 
+    def plan_copy_sources(self):
+        """Блоки того же ЖК с планом этажа — для копирования плана."""
+        self.ensure_one()
+        others = self.search([
+            ("project_id", "=", self.project_id.id), ("id", "!=", self.id),
+        ])
+        return [{"id": b.id, "name": b.name} for b in others if b.floor_plan_image]
+
+    def copy_plan_from(self, source_id):
+        """Скопировать план типового этажа и расстановку квартир из другого
+        блока (одинаковые блоки). Квартиры сопоставляются по позиции."""
+        self.ensure_one()
+        source = self.browse(source_id).exists()
+        if not source or not source.floor_plan_image:
+            return 0
+        self.floor_plan_image = source.floor_plan_image
+        by_seq = {l.sequence: l for l in source.layout_ids}
+        copied = 0
+        for layout in self.layout_ids:
+            src = by_seq.get(layout.sequence)
+            if src:
+                layout.write({"plan_x": src.plan_x, "plan_y": src.plan_y,
+                              "plan_image": src.plan_image})
+                copied += 1
+        return copied
+
     def action_add_special_floors(self):
         self.ensure_one()
         return {

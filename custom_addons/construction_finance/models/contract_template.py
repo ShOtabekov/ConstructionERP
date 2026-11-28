@@ -179,19 +179,21 @@ class ConstructionContractPrintTemplate(models.Model):
         if not plan:
             return Markup("")
         cur = "сом." if self.project_id.sale_currency == "tjs" else "$"
+        cell = "border:1px solid #000;padding:2px 6px"
         lines = plan.schedule_ids.sorted(lambda l: (l.due_date, l.id))
         rows = Markup("").join(
-            Markup("<tr><td style='text-align:center'>%s</td><td>%s</td>"
-                   "<td style='text-align:right'>%s %s</td></tr>")
-            % (i, line.due_date.strftime("%d.%m.%Y"), money(line.amount_usd), cur)
+            Markup("<tr><td style='%s;text-align:center'>%s</td><td style='%s'>%s</td>"
+                   "<td style='%s;text-align:right'>%s %s</td></tr>")
+            % (cell, i, cell, line.due_date.strftime("%d.%m.%Y"), cell, money(line.amount_usd), cur)
             for i, line in enumerate(lines, 1)
         )
         return Markup(
-            "<table style='width:100%%;border-collapse:collapse' border='1' cellpadding='3'>"
-            "<thead><tr><th>№</th><th>Срок / Мӯҳлат</th><th>Сумма / Маблағ</th></tr></thead>"
-            "<tbody>%s</tbody><tfoot><tr><th colspan='2'>Итого / Ҳамагӣ</th>"
-            "<th style='text-align:right'>%s %s</th></tr></tfoot></table>"
-        ) % (rows, money(sum(lines.mapped("amount_usd"))), cur)
+            "<table style='width:100%%;border-collapse:collapse'>"
+            "<thead><tr><th style='%s;width:8%%'>№</th><th style='%s'>Срок / Мӯҳлат</th>"
+            "<th style='%s;text-align:right'>Сумма / Маблағ</th></tr></thead>"
+            "<tbody>%s</tbody><tfoot><tr><th colspan='2' style='%s'>Итого / Ҳамагӣ</th>"
+            "<th style='%s;text-align:right'>%s %s</th></tr></tfoot></table>"
+        ) % (cell, cell, cell, rows, cell, cell, money(sum(lines.mapped("amount_usd"))), cur)
 
     def _render_contract_template(self, kind):
         """HTML шаблона с подставленными полями (для печатной формы)."""
