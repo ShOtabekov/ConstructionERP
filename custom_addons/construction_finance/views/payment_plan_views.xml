@@ -85,8 +85,8 @@
                                     <field name="exchange_rate"/>
                                     <field name="amount_usd" readonly="1"/>
                                     <field name="currency_usd_id" column_invisible="True"/>
-                                    <field name="paid_usd" string="Paid (USD)" readonly="1"/>
-                                    <field name="balance_usd" string="Remaining (USD)" readonly="1"/>
+                                    <field name="paid_usd" string="Оплачено" readonly="1"/>
+                                    <field name="balance_usd" string="Остаток" readonly="1"/>
                                     <field name="state" string="Payment Status" readonly="1"/>
                                 </list>
                             </field>

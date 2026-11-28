@@ -135,7 +135,7 @@
                         <tr><td class="lbl" t-esc="L['basis']"/><td><div class="line" t-esc="o.basis"/></td></tr>
                     </table>
                     <table class="g" style="margin-top: 8px;">
-                        <tr><td t-esc="L['sum']"/><td t-esc="L['rate']"/><td>USD</td></tr>
+                        <tr><td t-esc="L['sum']"/><td t-esc="L['rate']"/><td t-esc="o.currency_usd_id.name"/></tr>
                         <tr style="font-weight: bold;"><td><t t-esc="o._money(o.amount)"/> <t t-esc="L['cur_short'][o.pay_currency]"/></td>
                             <td t-esc="o._money(o.exchange_rate)"/><td t-esc="o._money(o.amount_usd)"/></tr>
                     </table>

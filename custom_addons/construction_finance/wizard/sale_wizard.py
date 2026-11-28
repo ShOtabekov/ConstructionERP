@@ -45,9 +45,12 @@ class ConstructionSaleWizard(models.TransientModel):
             self[fname] = self.partner_id[fname] if self.partner_id else False
 
     # Price
+    # Валюта продаж ЖК (*_usd — суммы в ней)
     currency_usd_id = fields.Many2one(
-        "res.currency", default=lambda self: self.env.ref("base.USD"),
+        "res.currency", related="apartment_id.project_id.sale_currency_id",
     )
+    sale_currency = fields.Selection(related="apartment_id.project_id.sale_currency")
+    currency_label = fields.Char(compute="_compute_currency_label")
     unit_type = fields.Selection(related="apartment_id.unit_type")
     area_total = fields.Float(
         string="Площадь (м²)", compute="_compute_area_total", store=True, readonly=False,
@@ -58,13 +61,13 @@ class ConstructionSaleWizard(models.TransientModel):
         string="Цена за м² по прайсу", digits=(16, 2), compute="_compute_list_price",
     )
     list_price_usd = fields.Float(
-        string="Цена по прайсу (USD)", digits=(16, 2), compute="_compute_list_price",
+        string="Цена по прайсу", digits=(16, 2), compute="_compute_list_price",
     )
     # Deal price: filled from the price list / reservation, editable.
     deal_price_per_sqm = fields.Float(string="Цена за м² (сделка)", digits=(16, 6))
-    price_usd = fields.Float(string="Цена договора (USD)", digits=(16, 2))
+    price_usd = fields.Float(string="Цена договора", digits=(16, 2))
     discount_usd = fields.Float(
-        string="Скидка (USD)", digits=(16, 2), compute="_compute_discount",
+        string="Скидка", digits=(16, 2), compute="_compute_discount",
     )
     exchange_rate = fields.Float(string="Курс USD/TJS", digits=(12, 6))
     price_tjs = fields.Float(string="Цена (сомони)", compute="_compute_price_tjs", digits=(16, 2))
@@ -78,7 +81,7 @@ class ConstructionSaleWizard(models.TransientModel):
         string="Оплата", default="installment", required=True,
     )
     deposit_mode = fields.Selection(
-        [("percent", "Процент"), ("fixed", "Сумма (USD)")],
+        [("percent", "Процент"), ("fixed", "Сумма")],
         string="Первый взнос", default="percent", required=True,
     )
     deposit_value = fields.Float(string="Взнос", default=30.0, digits=(16, 2))
@@ -92,11 +95,11 @@ class ConstructionSaleWizard(models.TransientModel):
         default=lambda self: fields.Date.context_today(self) + relativedelta(months=1),
     )
     deposit_usd = fields.Monetary(
-        string="Первый взнос (USD)", currency_field="currency_usd_id",
+        string="Первый взнос", currency_field="currency_usd_id",
         compute="_compute_terms",
     )
     installment_usd = fields.Monetary(
-        string="Платёж (USD)", currency_field="currency_usd_id",
+        string="Платёж", currency_field="currency_usd_id",
         compute="_compute_terms",
     )
     schedule_preview = fields.Html(
@@ -143,6 +146,11 @@ class ConstructionSaleWizard(models.TransientModel):
                 wiz.list_price_usd = apt.total_price_usd
             area = wiz._pricing_area() or apt.area_total
             wiz.list_price_per_sqm = wiz.list_price_usd / area if area else 0.0
+
+    @api.depends("apartment_id")
+    def _compute_currency_label(self):
+        for wiz in self:
+            wiz.currency_label = wiz.apartment_id.project_id._currency_label()
 
     @api.depends("list_price_usd", "price_usd")
     def _compute_discount(self):
@@ -254,14 +262,15 @@ class ConstructionSaleWizard(models.TransientModel):
             if not lines:
                 wiz.schedule_preview = False
                 continue
+            fmt = wiz.apartment_id.project_id._fmt_money
             rows = Markup("").join(
                 Markup(
                     "<tr><td>%s</td><td>%s</td>"
-                    "<td class='text-end'>$ %s</td></tr>"
+                    "<td class='text-end'>%s</td></tr>"
                 ) % (
                     escape(label),
                     date.strftime("%d.%m.%Y") if date else "",
-                    "{:,.2f}".format(amount).replace(",", " "),
+                    fmt(amount),
                 )
                 for label, date, amount in lines
             )
@@ -271,8 +280,8 @@ class ConstructionSaleWizard(models.TransientModel):
                 "<thead><tr><th>Платёж</th><th>Дата</th>"
                 "<th class='text-end'>Сумма</th></tr></thead>"
                 "<tbody>%s</tbody><tfoot><tr><th colspan='2'>Итого</th>"
-                "<th class='text-end'>$ %s</th></tr></tfoot></table>"
-            ) % (rows, "{:,.2f}".format(total).replace(",", " "))
+                "<th class='text-end'>%s</th></tr></tfoot></table>"
+            ) % (rows, fmt(total))
 
     # ------------------------------------------------------------------
 
@@ -379,9 +388,9 @@ class ConstructionSaleWizard(models.TransientModel):
         if self.list_price_usd:
             contract.sudo().write({"list_price_usd": self.list_price_usd})
         if self.list_price_usd and abs(self.list_price_usd - self.price_usd) > 0.009:
-            fmt = lambda v: "{:,.2f}".format(v).replace(",", " ")
+            fmt = contract.project_id._fmt_money
             contract.message_post(body=_(
-                "Цена договора $ %(deal)s (по прайсу $ %(list)s, разница $ %(diff)s).",
+                "Цена договора %(deal)s (по прайсу %(list)s, разница %(diff)s).",
                 deal=fmt(self.price_usd), list=fmt(self.list_price_usd),
                 diff=fmt(self.price_usd - self.list_price_usd),
             ))

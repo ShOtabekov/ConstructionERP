@@ -340,7 +340,7 @@
                                 <t t-if="o.partner_id.phone">, тел. <t t-esc="o.partner_id.phone"/></t></td></tr>
                             <tr><td>Объект</td><td><t t-esc="o.apartment_id.name"/>,
                                 <t t-esc="o.project_id.name"/>, <t t-esc="fmt(o.area_total)"/> м²</td></tr>
-                            <tr><td>Цена договора</td><td><b><t t-esc="fmt(o.price_usd)"/> USD</b></td></tr>
+                            <tr><td>Цена договора</td><td><b><t t-esc="o.project_id._fmt_money(o.price_usd)"/></b></td></tr>
                         </table>
 
                         <h6 class="mt-3">График платежей</h6>
@@ -366,7 +366,7 @@
                         <h6 class="mt-3">Поступившие платежи</h6>
                         <table class="table table-sm table-bordered">
                             <thead><tr><th>Дата</th><th>№</th><th>Способ</th><th class="text-end">Сумма</th>
-                                <th>Валюта</th><th class="text-end">В USD</th></tr></thead>
+                                <th>Валюта</th><th class="text-end">В валюте договора</th></tr></thead>
                             <tbody>
                                 <tr t-foreach="payments" t-as="p">
                                     <td t-esc="p.payment_date.strftime('%d.%m.%Y')"/>
@@ -381,9 +381,9 @@
                         </table>
 
                         <p class="mt-3">
-                            Итого оплачено: <b><t t-esc="fmt(plan.paid_usd if plan else 0)"/> USD</b>.
-                            Задолженность Покупателя: <b><t t-esc="fmt(plan.balance_usd if plan else o.price_usd)"/> USD</b>,
-                            в том числе просрочено: <b><t t-esc="fmt(plan.overdue_usd if plan else 0)"/> USD</b>.
+                            Итого оплачено: <b><t t-esc="o.project_id._fmt_money(plan.paid_usd if plan else 0)"/></b>.
+                            Задолженность Покупателя: <b><t t-esc="o.project_id._fmt_money(plan.balance_usd if plan else o.price_usd)"/></b>,
+                            в том числе просрочено: <b><t t-esc="o.project_id._fmt_money(plan.overdue_usd if plan else 0)"/></b>.
                         </p>
                         <div class="row" style="margin-top: 50px;">
                             <div class="col-6"><b>Продавец:</b><br/><t t-esc="company.name"/><br/><br/>____________________</div>

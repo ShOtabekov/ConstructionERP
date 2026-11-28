@@ -9,6 +9,7 @@
     "data": [
         "security/security.xml",
         "security/ir.model.access.csv",
+        "data/currency.xml",
         "views/project_views.xml",
         "views/real_estate_views.xml",
         "views/block_wizard_views.xml",

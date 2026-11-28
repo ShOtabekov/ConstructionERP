@@ -33,8 +33,10 @@
                             <field name="location"/>
                             <field name="company_id"/>
                         </group>
-                        <group string="Exchange Rate">
-                            <field name="usd_tjs_rate"/>
+                        <group string="Валюта и курс">
+                            <field name="sale_currency"/>
+                            <field name="usd_tjs_rate"
+                                   help="Сомони за 1 доллар. Для ЖК в сомони — нужен только для оплат в долларах."/>
                             <field name="rate_date" readonly="1"/>
                         </group>
                         <group>

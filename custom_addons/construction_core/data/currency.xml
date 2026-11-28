@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Сомони нужен для ЖК с продажами в сомони и для оплат в сомони -->
+    <record id="base.TJS" model="res.currency">
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

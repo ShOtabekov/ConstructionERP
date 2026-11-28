@@ -32,15 +32,15 @@
                             <t t-esc="o.apartment_id.name"/>,
                             <t t-esc="o.project_id.name"/>, площадь <t t-esc="fmt(o.apartment_id.area_total)"/> м²,
                             с <t t-esc="o.date.strftime('%d.%m.%Y')"/>.</p>
-                        <p>2. На дату расторжения Покупатель внёс <b><t t-esc="fmt(o.paid_usd)"/> USD</b>.</p>
-                        <p>3. Удерживаемый Продавцом штраф составляет <b><t t-esc="fmt(o.penalty_usd)"/> USD</b>.</p>
-                        <p>4. Продавец возвращает Покупателю <b><t t-esc="fmt(o.refund_usd)"/> USD</b>
-                            (<t t-esc="c._amount_words(o.refund_usd, 'USD')"/>)
+                        <p>2. На дату расторжения Покупатель внёс <b><t t-esc="o.project_id._fmt_money(o.paid_usd)"/></b>.</p>
+                        <p>3. Удерживаемый Продавцом штраф составляет <b><t t-esc="o.project_id._fmt_money(o.penalty_usd)"/></b>.</p>
+                        <p>4. Продавец возвращает Покупателю <b><t t-esc="o.project_id._fmt_money(o.refund_usd)"/></b>
+                            (<t t-esc="c._amount_words(o.refund_usd, 'TJS' if o.project_id.sale_currency == 'tjs' else 'USD')"/>)
                             <t t-if="o.refund_mode == 'lump'">одной суммой в срок до
                                 <t t-esc="o.line_ids[:1].due_date.strftime('%d.%m.%Y') if o.line_ids else ''"/>.</t>
                             <t t-else="">по следующему графику:</t></p>
                         <table t-if="o.refund_mode == 'schedule'" class="table table-sm table-bordered" style="font-size: 12px;">
-                            <thead><tr><th>№</th><th>Срок</th><th class="text-end">Сумма, USD</th></tr></thead>
+                            <thead><tr><th>№</th><th>Срок</th><th class="text-end">Сумма, <t t-esc="o.project_id._currency_label()"/></th></tr></thead>
                             <tbody>
                                 <tr t-foreach="o.line_ids" t-as="line">
                                     <td t-esc="line_index + 1"/>

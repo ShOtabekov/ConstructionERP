@@ -133,7 +133,8 @@ class ConstructionDossierImport(models.TransientModel):
                             item["errors"].append("площадь %s, а у этой квартиры %s м²" % (area, apt.area_total))
                         else:
                             item["notes"].append("площадь по договору %s м² (по плану %s)" % (area, apt.area_total))
-                    if ppm > 2000:
+                    limit = 25000 if self.project_id.sale_currency == "tjs" else 2000
+                    if ppm > limit:
                         item["errors"].append("цена %s за м² — проверьте" % ppm)
                     item.update(area=area, ppm=ppm, amount=amount)
             if Contract.sudo().search_count([("name", "=", item["no"]), ("state", "!=", "cancelled")], limit=1):
@@ -208,7 +209,7 @@ class ConstructionDossierImport(models.TransientModel):
         if not items:
             raise UserError(self.env._("Нет строк для импорта — нажмите «Проверить» и посмотрите ошибки."))
         Contract = self.env["construction.contract"]
-        rate = self.project_id.usd_tjs_rate or 0.0
+        rate = self.project_id.sale_rate or 0.0
         cache = {}
         created = self.env["construction.reservation"] if self.mode == "reservation" else Contract
         for item in items:
@@ -252,7 +253,7 @@ class ConstructionDossierImport(models.TransientModel):
             "apartment_id": apt.id,
             "date_start": now,
             "date_end": now + datetime.timedelta(days=max(self.reserve_days, 1)),
-            "notes": "Из досье: договор №%s от %s, %s м² × %s = %s $ (строка %s)" % (
+            "notes": "Из досье: договор №%s от %s, %s м² × %s = %s (строка %s)" % (
                 item["no"], item["date"].strftime("%d.%m.%Y"), item["area"], item["ppm"],
                 item["amount"], item["line"]),
             "dossier_contract_no": item["no"],
@@ -261,7 +262,7 @@ class ConstructionDossierImport(models.TransientModel):
             "dossier_area": item["area"],
         })
         res.action_confirm()
-        rate = res.exchange_rate or self.project_id.usd_tjs_rate or 0.0
+        rate = res.exchange_rate or self.project_id.sale_rate or 0.0
         res._write_workflow({"price_usd": item["amount"], "price_tjs": round(item["amount"] * rate, 2)})
         return res
 

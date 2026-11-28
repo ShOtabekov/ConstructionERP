@@ -40,8 +40,8 @@ class ConstructionBlockWizard(models.TransientModel):
     )
     shop_count = fields.Integer(string="Shops on 1st Floor", default=5)
     shop_area = fields.Float(string="Shop Area (m2)", default=100.0)
-    price_per_sqm_usd = fields.Float(string="Apartment Price per m2 (USD)")
-    shop_price_per_sqm_usd = fields.Float(string="Shop Price per m2 (USD)")
+    price_per_sqm_usd = fields.Float(string="Цена квартир за м²")
+    shop_price_per_sqm_usd = fields.Float(string="Цена магазинов за м²")
     numbering = fields.Selection(
         [
             ("floor", "By floor: 201, 202 … 2001"),

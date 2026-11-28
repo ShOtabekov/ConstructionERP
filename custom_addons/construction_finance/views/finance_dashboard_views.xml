@@ -96,7 +96,7 @@
                     <div class="alert alert-info" role="alert">
                         Received amount is calculated for the selected date period.
                         Outstanding debt and overdue balance reflect current records.
-                        All figures are shown in USD.
+                        Суммы — в валюте продаж ЖК (выберите ЖК, если у проектов разные валюты).
                     </div>
                 </sheet>
             </form>

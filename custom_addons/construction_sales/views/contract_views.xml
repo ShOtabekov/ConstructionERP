@@ -80,8 +80,9 @@
                                 <field name="currency_usd_id" invisible="1"/>
                                 <field name="currency_tjs_id" invisible="1"/>
                                 <field name="price_usd"/>
-                                <field name="exchange_rate"/>
-                                <field name="price_tjs"/>
+                                <field name="sale_currency" invisible="1"/>
+                                <field name="exchange_rate" invisible="sale_currency == 'tjs'"/>
+                                <field name="price_tjs" invisible="sale_currency == 'tjs'"/>
                             </group>
                         </group>
 

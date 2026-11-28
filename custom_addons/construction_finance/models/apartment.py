@@ -40,7 +40,7 @@ class ConstructionApartment(models.Model):
             state_labels = dict(
                 Plan._fields["state"]._description_selection(self.env)
             )
-            fmt = lambda v: "$ {:,.2f}".format(v).replace(",", " ")
+            fmt = self.project_id._fmt_money
             card["info"] += [
                 {"label": _("План оплаты"), "value": "%s (%s)" % (
                     plan.name, state_labels.get(plan.state, plan.state))},

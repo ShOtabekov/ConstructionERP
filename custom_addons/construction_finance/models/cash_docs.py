@@ -2,6 +2,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from odoo.addons.construction_core.tools.money import to_base
+
 from ..tools import tj_amount_words
 from .print_docs import money, ru_date, tj_date
 
@@ -24,27 +26,31 @@ class CashDocMixin(models.AbstractModel):
     _name = "construction.cash.doc.mixin"
     _description = "Кассовый документ"
 
+    # Валюта продаж ЖК документа (amount_usd — сумма в ней)
     currency_usd_id = fields.Many2one(
-        "res.currency", default=lambda self: self.env.ref("base.USD"), readonly=True)
+        "res.currency", compute="_compute_currency_usd_id", string="Валюта продаж")
     pay_currency = fields.Selection(CURRENCIES, string="Валюта", required=True, default="tjs")
     amount = fields.Float(string="Сумма", digits=(16, 2), required=True)
     exchange_rate = fields.Float(string="Курс USD/TJS", digits=(12, 4))
     amount_usd = fields.Monetary(
-        string="Сумма (USD)", currency_field="currency_usd_id",
+        string="Сумма в валюте ЖК", currency_field="currency_usd_id",
         compute="_compute_amount_usd", store=True)
     amount_tjs = fields.Float(string="Сумма (сомони)", digits=(16, 2),
                               compute="_compute_amount_usd", store=True)
 
-    @api.depends("amount", "pay_currency", "exchange_rate")
+    @api.depends("project_id.sale_currency")
+    def _compute_currency_usd_id(self):
+        usd = self.env.ref("base.USD")
+        for doc in self:
+            doc.currency_usd_id = doc.project_id.sale_currency_id or usd
+
+    @api.depends("amount", "pay_currency", "exchange_rate", "project_id.sale_currency")
     def _compute_amount_usd(self):
         for doc in self:
             rate = doc.exchange_rate or 0.0
-            if doc.pay_currency == "usd":
-                doc.amount_usd = doc.amount
-                doc.amount_tjs = doc.amount * rate if rate else 0.0
-            else:
-                doc.amount_tjs = doc.amount
-                doc.amount_usd = doc.amount / rate if rate else 0.0
+            base = doc.project_id.sale_currency or "usd"
+            doc.amount_usd = to_base(base, doc.amount, doc.pay_currency, rate)
+            doc.amount_tjs = to_base("tjs", doc.amount, doc.pay_currency, rate)
 
     # --- печать ---------------------------------------------------------
     def _cur_label(self, lang="tj"):
@@ -178,7 +184,8 @@ class ConstructionCashExpense(models.Model):
         for exp in self:
             if exp.amount <= 0:
                 raise ValidationError(_("Сумма расхода должна быть больше нуля."))
-            if exp.pay_currency == "tjs" and exp.exchange_rate <= 0:
+            if exp.pay_currency != (exp.project_id.sale_currency or "usd") \
+                    and exp.exchange_rate <= 0:
                 raise ValidationError(_("Укажите курс USD/TJS."))
 
     @api.model_create_multi
@@ -243,7 +250,7 @@ class ConstructionRefundLineExpense(models.Model):
                 "partner_id": refund.partner_id.id,
                 "project_id": refund.project_id.id,
                 "method_id": line.method_id.id,
-                "pay_currency": "usd",
+                "pay_currency": refund.project_id.sale_currency or "usd",
                 "amount": line.amount_usd,
                 "basis": "Баргардонидани маблағ аз рӯи шартномаи №%s (%s), %s" % (
                     contract.number_print, contract.apartment_id.unit_code or "", refund.name),

@@ -21,7 +21,7 @@ class ConstructionTerminateWizard(models.TransientModel):
         "construction.payment.plan", compute="_compute_amounts", string="План оплаты",
     )
     currency_usd_id = fields.Many2one(
-        "res.currency", default=lambda self: self.env.ref("base.USD"),
+        "res.currency", related="contract_id.project_id.sale_currency_id",
     )
     contract_price_usd = fields.Monetary(
         related="contract_id.price_usd", string="Цена договора",
@@ -112,14 +112,14 @@ class ConstructionTerminateWizard(models.TransientModel):
     @api.depends("refund_usd", "refund_mode", "refund_count", "refund_interval",
                  "refund_first_date", "date")
     def _compute_preview(self):
-        fmt = lambda v: "{:,.2f}".format(v).replace(",", " ")
         for wiz in self:
+            fmt = wiz.contract_id.project_id._fmt_money
             lines = wiz._refund_lines()
             if not lines:
                 wiz.refund_preview = False
                 continue
             rows = Markup("").join(
-                Markup("<tr><td>%s</td><td>%s</td><td class='text-end'>$ %s</td></tr>")
+                Markup("<tr><td>%s</td><td>%s</td><td class='text-end'>%s</td></tr>")
                 % (i, d.strftime("%d.%m.%Y"), fmt(a))
                 for i, (d, a) in enumerate(lines, 1)
             )
@@ -161,9 +161,11 @@ class ConstructionTerminateWizard(models.TransientModel):
         plan._terminate()
         contract._cancel_for_termination()
         contract.message_post(body=_(
-            "Договор расторгнут (%(ref)s). Внесено $ %(paid)s, штраф $ %(pen)s, "
-            "к возврату $ %(ret)s.",
-            ref=refund.name, paid=self.paid_usd, pen=self.penalty_usd, ret=self.refund_usd,
+            "Договор расторгнут (%(ref)s). Внесено %(paid)s, штраф %(pen)s, "
+            "к возврату %(ret)s.",
+            ref=refund.name, paid=contract.project_id._fmt_money(self.paid_usd),
+            pen=contract.project_id._fmt_money(self.penalty_usd),
+            ret=contract.project_id._fmt_money(self.refund_usd),
         ))
         return {
             "type": "ir.actions.act_window",

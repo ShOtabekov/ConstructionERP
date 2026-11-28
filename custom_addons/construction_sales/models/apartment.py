@@ -107,7 +107,7 @@ class ConstructionApartment(models.Model):
                     },
                     {
                         "label": _("Цена по договору"),
-                        "value": "$ {:,.2f}".format(contract.price_usd).replace(",", " "),
+                        "value": contract.project_id._fmt_money(contract.price_usd),
                     },
                     {"label": _("Менеджер"), "value": contract.user_id.name},
                 ]

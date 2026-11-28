@@ -31,10 +31,10 @@ class ConstructionPriceWizard(models.TransientModel):
         string="Только свободные", default=True,
         help="Забронированные и проданные не меняются (их цена уже зафиксирована).",
     )
-    price_per_sqm_usd = fields.Float(string="Цена за м² (USD)", digits=(16, 2))
+    price_per_sqm_usd = fields.Float(string="Цена за м²", digits=(16, 2))
     unit_count = fields.Integer(string="Будет изменено", compute="_compute_units")
     area_total = fields.Float(string="Общая площадь (м²)", compute="_compute_units")
-    total_usd = fields.Float(string="Сумма (USD)", compute="_compute_units", digits=(16, 2))
+    total_usd = fields.Float(string="Сумма", compute="_compute_units", digits=(16, 2))
 
     def _domain(self):
         self.ensure_one()

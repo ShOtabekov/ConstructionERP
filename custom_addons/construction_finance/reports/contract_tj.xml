@@ -226,7 +226,8 @@
             <p style="margin: 14px 0 2px;"><t t-esc="L['client']"/>: <b t-esc="o.partner_id.name"/>
                 &#160;&#160;&#160;<b t-esc="apt.unit_code"/></p>
             <p style="margin: 0 0 8px;"><t t-esc="L['phone']"/>: <t t-esc="o.partner_id.phone or ''"/></p>
-            <t t-set="usd" t-value="L['usd']"/>
+            <t t-set="tjs_base" t-value="pr.sale_currency == 'tjs'"/>
+            <t t-set="usd" t-value="L['tjs'] if tjs_base else L['usd']"/>
             <table style="width: 100%; border-collapse: collapse; font-size: 13px;" class="sched">
                 <style>.sched td { border: 1px solid #000; padding: 2px 6px; } .sched .r { text-align: right; } .sched .b td { font-weight: bold; }</style>
                 <tr class="b"><td style="width: 7%; text-align: center;">1</td><td style="width: 45%;" t-esc="L['area']"/>
@@ -249,7 +250,7 @@
                     <td t-esc="usd"/>
                 </tr>
             </table>
-            <p style="margin-top: 12px;" t-esc="L['note']"/>
+            <p style="margin-top: 12px;" t-if="not tjs_base" t-esc="L['note']"/>
             <table style="width: 100%; margin-top: 26px;"><tr>
                 <td style="width: 50%;"><b t-esc="pr.director_short or ''"/> ______________</td>
                 <td style="width: 50%;"><b t-esc="o._short_name(o.partner_id.name)"/> ______________</td>
@@ -265,7 +266,7 @@
                     'client': 'Ному насаби мизоҷ', 'phone': '№ тел.',
                     'area': 'Масоҳати ҳуҷраи аз Иморатсоз гиранда, м²', 'price': 'Нарх барои 1 м. мураббаъ',
                     'months': 'моҳ', 'total': 'Ҳамаги маблағ', 'deposit': 'Пардохти аввала',
-                    'next': 'Пардохтҳои минбаъда', 'usd': 'долл',
+                    'next': 'Пардохтҳои минбаъда', 'usd': 'долл', 'tjs': 'сом.',
                     'note': 'Эзоҳ: Пардохти маблағ бо асъори миллӣ аз рӯи қурби фурӯши доллари ИМА дар рӯзи пардохт ҳисоб карда мешавад.'}"/>
                 <t t-call="web.basic_layout"><t t-call="construction_finance.schedule_body"/></t>
             </t>
@@ -280,7 +281,7 @@
                     'client': 'Ф.И.О. клиента', 'phone': 'Тел.',
                     'area': 'Площадь помещения, м²', 'price': 'Цена за 1 м²',
                     'months': 'мес.', 'total': 'Общая сумма', 'deposit': 'Первоначальный взнос',
-                    'next': 'Последующие платежи', 'usd': 'долл',
+                    'next': 'Последующие платежи', 'usd': 'долл', 'tjs': 'сом.',
                     'note': 'Примечание: оплата в национальной валюте производится по курсу продажи доллара США на день платежа.'}"/>
                 <t t-call="web.basic_layout"><t t-call="construction_finance.schedule_body"/></t>
             </t>

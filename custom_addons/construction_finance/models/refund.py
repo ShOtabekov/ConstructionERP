@@ -32,7 +32,7 @@ class ConstructionRefund(models.Model):
     )
 
     currency_usd_id = fields.Many2one(
-        "res.currency", default=lambda self: self.env.ref("base.USD"), readonly=True,
+        "res.currency", related="project_id.sale_currency_id", string="Валюта продаж",
     )
     contract_price_usd = fields.Monetary(
         string="Цена договора", currency_field="currency_usd_id", readonly=True,
@@ -99,7 +99,7 @@ class ConstructionRefundLine(models.Model):
     currency_usd_id = fields.Many2one(related="refund_id.currency_usd_id")
     due_date = fields.Date(string="Срок", required=True)
     amount_usd = fields.Monetary(
-        string="Сумма (USD)", currency_field="currency_usd_id", required=True,
+        string="Сумма", currency_field="currency_usd_id", required=True,
     )
     paid = fields.Boolean(string="Выдано", readonly=True)
     paid_date = fields.Date(string="Дата выдачи")
@@ -117,8 +117,8 @@ class ConstructionRefundLine(models.Model):
                 "paid_date": line.paid_date or fields.Date.context_today(self),
             })
             line.refund_id.message_post(body=_(
-                "Выдано клиенту: $ %(amount)s (%(method)s)",
-                amount="{:,.2f}".format(line.amount_usd).replace(",", " "),
+                "Выдано клиенту: %(amount)s (%(method)s)",
+                amount=line.refund_id.project_id._fmt_money(line.amount_usd),
                 method=line.method_id.name,
             ))
         return True

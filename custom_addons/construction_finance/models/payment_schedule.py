@@ -1,5 +1,6 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
+from odoo.addons.construction_core.tools.money import cur_code, from_base, to_base
 
 
 class ConstructionPaymentSchedule(models.Model):
@@ -34,12 +35,12 @@ class ConstructionPaymentSchedule(models.Model):
         default=lambda self: self.env.ref("base.USD")
     )
     exchange_rate = fields.Float(
-        string="TJS per USD", digits=(12, 6), default=1.0,
-        help="For TJS schedules, enter TJS for one USD. USD schedules use 1."
+        string="Курс USD/TJS", digits=(12, 6), default=1.0,
+        help="Нужен, если валюта строки отличается от валюты продаж ЖК."
     )
+    # Валюта продаж ЖК (*_usd — суммы в ней)
     currency_usd_id = fields.Many2one(
-        "res.currency", default=lambda self: self.env.ref("base.USD"),
-        readonly=True
+        "res.currency", related="project_id.sale_currency_id", string="Валюта продаж",
     )
     amount_usd = fields.Monetary(
         compute="_compute_amount_usd", store=True,
@@ -70,16 +71,12 @@ class ConstructionPaymentSchedule(models.Model):
                 raise UserError(_("Schedule lines can only be added to draft plans."))
         return super().create(vals_list)
 
-    @api.depends("amount", "currency_id", "exchange_rate")
+    @api.depends("amount", "currency_id", "exchange_rate", "project_id.sale_currency")
     def _compute_amount_usd(self):
-        usd = self.env.ref("base.USD")
         for line in self:
-            if line.currency_id == usd:
-                line.amount_usd = line.amount
-            elif line.exchange_rate > 0:
-                line.amount_usd = line.amount / line.exchange_rate
-            else:
-                line.amount_usd = 0
+            base = line.project_id.sale_currency or "usd"
+            line.amount_usd = to_base(base, line.amount, cur_code(line.currency_id),
+                                      line.exchange_rate)
 
     @api.depends(
         "amount_usd",
@@ -115,8 +112,9 @@ class ConstructionPaymentSchedule(models.Model):
         for line in self:
             if line.amount <= 0:
                 raise ValidationError(_("Scheduled amount must be positive."))
-            if line.currency_id != self.env.ref("base.USD") and line.exchange_rate <= 0:
-                raise ValidationError(_("A positive USD/TJS rate is required."))
+            base = line.plan_id.project_id.sale_currency or "usd"
+            if cur_code(line.currency_id) != base and line.exchange_rate <= 0:
+                raise ValidationError(_("Укажите курс USD/TJS."))
 
     def write(self, vals):
         for line in self:

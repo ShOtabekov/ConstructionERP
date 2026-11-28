@@ -66,7 +66,7 @@
                 <field name="basis"/>
                 <field name="pay_currency"/>
                 <field name="amount" sum="Итого"/>
-                <field name="amount_usd" sum="Итого USD" optional="show"/>
+                <field name="amount_usd" sum="Итого" optional="show"/>
                 <field name="method_id" optional="show"/>
                 <field name="user_id" optional="hide"/>
             </list>
@@ -110,7 +110,7 @@
                             <field name="schedule_id"/>
                             <field name="amount"/>
                             <field name="currency_id"/>
-                            <field name="amount_usd" sum="USD"/>
+                            <field name="amount_usd" sum="Итого"/>
                         </list>
                     </field>
                 </sheet>
@@ -155,7 +155,7 @@
                 <field name="basis"/>
                 <field name="pay_currency"/>
                 <field name="amount" sum="Итого"/>
-                <field name="amount_usd" sum="Итого USD" optional="show"/>
+                <field name="amount_usd" sum="Итого" optional="show"/>
                 <field name="method_id" optional="hide"/>
                 <field name="state" widget="badge" decoration-success="state == 'posted'"
                        decoration-info="state == 'draft'"/>

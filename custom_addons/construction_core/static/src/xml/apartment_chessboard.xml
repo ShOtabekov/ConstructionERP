@@ -172,12 +172,12 @@
                         <div t-if="card.unit_type !== 'shop'"><span>Комнат</span><b t-esc="card.rooms"/></div>
                         <div><span>Площадь</span><b><t t-esc="card.area_total"/> м²</b></div>
                         <div t-if="card.area_living"><span>Жилая</span><b><t t-esc="card.area_living"/> м²</b></div>
-                        <div><span>Цена за м²</span><b t-esc="money(card.price_per_sqm_usd)"/></div>
+                        <div><span>Цена за м²</span><b t-esc="money(card.price_per_sqm_usd, card.currency)"/></div>
                     </div>
 
                     <div class="o_card_price">
-                        <div class="o_price_main" t-esc="money(card.total_price_usd)"/>
-                        <div t-if="card.total_price_tjs" class="text-muted">
+                        <div class="o_price_main" t-esc="money(card.total_price_usd, card.currency)"/>
+                        <div t-if="card.total_price_tjs and card.currency === '$'" class="text-muted">
                             ≈ <t t-esc="money(card.total_price_tjs, 'TJS')"/>
                             (курс <t t-esc="card.usd_tjs_rate"/>)
                         </div>

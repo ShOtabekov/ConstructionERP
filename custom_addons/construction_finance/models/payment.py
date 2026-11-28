@@ -1,5 +1,6 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
+from odoo.addons.construction_core.tools.money import cur_code, from_base, to_base
 
 
 class ConstructionPayment(models.Model):
@@ -40,12 +41,11 @@ class ConstructionPayment(models.Model):
         default=lambda self: self.env.ref("base.USD")
     )
     exchange_rate = fields.Float(
-        string="TJS per USD", digits=(12, 6), default=1.0,
-        help="Rate on the payment date. For USD payments use 1."
+        string="Курс USD/TJS", digits=(12, 6), default=1.0,
+        help="Курс на дату оплаты; нужен, если валюта оплаты отличается от валюты продаж ЖК."
     )
     currency_usd_id = fields.Many2one(
-        "res.currency", default=lambda self: self.env.ref("base.USD"),
-        readonly=True
+        "res.currency", related="project_id.sale_currency_id", string="Валюта продаж",
     )
     amount_usd = fields.Monetary(
         compute="_compute_amount_usd", store=True,
@@ -64,24 +64,21 @@ class ConstructionPayment(models.Model):
     )
     notes = fields.Text()
 
-    @api.depends("amount", "currency_id", "exchange_rate")
+    @api.depends("amount", "currency_id", "exchange_rate", "project_id.sale_currency")
     def _compute_amount_usd(self):
-        usd = self.env.ref("base.USD")
         for payment in self:
-            if payment.currency_id == usd:
-                payment.amount_usd = payment.amount
-            elif payment.exchange_rate > 0:
-                payment.amount_usd = payment.amount / payment.exchange_rate
-            else:
-                payment.amount_usd = 0
+            base = payment.project_id.sale_currency or "usd"
+            payment.amount_usd = to_base(base, payment.amount, cur_code(payment.currency_id),
+                                         payment.exchange_rate)
 
     @api.constrains("amount", "exchange_rate", "currency_id")
     def _check_amount(self):
         for payment in self:
             if payment.amount <= 0:
                 raise ValidationError(_("Payment amount must be positive."))
-            if payment.currency_id != self.env.ref("base.USD") and payment.exchange_rate <= 0:
-                raise ValidationError(_("A positive USD/TJS rate is required."))
+            base = payment.schedule_id.plan_id.project_id.sale_currency or "usd"
+            if cur_code(payment.currency_id) != base and payment.exchange_rate <= 0:
+                raise ValidationError(_("Укажите курс USD/TJS."))
 
     @api.model_create_multi
     def create(self, vals_list):

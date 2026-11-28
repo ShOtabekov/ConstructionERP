@@ -157,21 +157,35 @@ class ConstructionDirectorSummary(models.TransientModel):
                     "<div class='small text-muted'>%s</div></div></div>"
                 ) % (title, value, note)
 
+            projects = wiz.project_id or self.env["construction.project"].sudo().search([])
+            currencies = set(projects.mapped("sale_currency")) or {"usd"}
+            tjs = currencies == {"tjs"}
+            cur = "сом." if tjs else "$"
+            cur_name = "сомони" if tjs else "USD"
+
+            def money(value, digits=2):
+                return ("%s сом." % _fmt(value, digits)) if tjs else ("$ " + _fmt(value, digits))
+
+            warn = Markup("")
+            if len(currencies) > 1:
+                warn = Markup("<div class='alert alert-warning'>%s</div>") % _(
+                    "У ЖК разные валюты продаж — выберите один ЖК, чтобы суммы были верными.")
+
             sales = d["sales"]
             debt = d["debt"]
             ref = d["refund"]
             cards = Markup("<div class='row'>%s%s%s%s</div>") % (
-                card("Продано за период", "$ " + _fmt(sales[2], 0),
+                card("Продано за период", money(sales[2], 0),
                      "%s %s, %s м²" % (sales[0], _plural(sales[0], "договор", "договора", "договоров"), _fmt(sales[1], 1))),
-                card("Поступило за период", "$ " + _fmt(d["received"], 0),
+                card("Поступило за период", money(d["received"], 0),
                      "%s %s" % (d["payments"], _plural(d["payments"], "платёж", "платежа", "платежей"))),
-                card("Долг клиентов всего", "$ " + _fmt(debt["total"], 0),
+                card("Долг клиентов всего", money(debt["total"], 0),
                      "по действующим договорам"),
-                card("Просрочено", "$ " + _fmt(debt["overdue"], 0),
+                card("Просрочено", money(debt["overdue"], 0),
                      "%s %s" % (debt["debtors"], _plural(debt["debtors"], "должник", "должника", "должников"))),
             )
             stock_rows = [
-                (label, cnt, _fmt(area, 1), "$ " + _fmt(val, 0))
+                (label, cnt, _fmt(area, 1), money(val, 0))
                 for label, (cnt, area, val) in d["stock"].items()
             ]
             total_cnt = sum(v[0] for v in d["stock"].values())
@@ -180,9 +194,9 @@ class ConstructionDirectorSummary(models.TransientModel):
                               stock_rows, ["Итого", total_cnt, _fmt(total_area, 1), ""])
             sales_tbl = table(
                 ["Договоров", "Площадь, м²", "Сумма", "Средняя цена м²", "Скидки от прайса"],
-                [(sales[0], _fmt(sales[1], 1), "$ " + _fmt(sales[2]),
-                  "$ " + _fmt(sales[3]), "$ " + _fmt(sales[4]))])
-            method_tbl = table(["Способ оплаты", "Сумма, USD"],
+                [(sales[0], _fmt(sales[1], 1), money(sales[2]),
+                  money(sales[3]), money(sales[4]))])
+            method_tbl = table(["Способ оплаты", "Сумма, " + cur_name],
                                [(k, _fmt(v)) for k, v in d["by_method"].items()] or [("—", "0.00")],
                                ["Итого", _fmt(d["received"])])
             aging_tbl = table(["1–30 дн.", "31–60 дн.", "61–90 дн.", "Более 90 дн.", "Всего просрочено"],
@@ -198,12 +212,12 @@ class ConstructionDirectorSummary(models.TransientModel):
                 Markup(" · %s") % escape(wiz.project_id.name) if wiz.project_id else "")
             h = lambda text: Markup("<h5 class='mt-4'>%s</h5>") % text
             wiz.summary_html = (
-                title + cards
+                title + warn + cards
                 + h("Остатки помещений (сейчас)") + stock_tbl
                 + h("Продажи за период") + sales_tbl
                 + h("Поступления за период") + method_tbl
                 + h("Просрочка по срокам (сейчас)") + aging_tbl
-                + h("Прогноз поступлений по графикам, USD (ближайшие 6 месяцев)") + fc_tbl
+                + h("Прогноз поступлений по графикам, %s (ближайшие 6 месяцев)" % cur_name) + fc_tbl
                 + h("Расторжения за период") + ref_tbl
             )
 

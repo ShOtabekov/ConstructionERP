@@ -22,15 +22,18 @@ class ConstructionCashWizard(models.TransientModel):
     plan_id = fields.Many2one(
         "construction.payment.plan", string="План оплаты", compute="_compute_plan",
     )
+    project_id = fields.Many2one(related="contract_id.project_id")
+    # Валюта продаж ЖК (*_usd — суммы в ней)
     currency_usd_id = fields.Many2one(
-        "res.currency", default=lambda self: self.env.ref("base.USD"),
+        "res.currency", related="contract_id.project_id.sale_currency_id",
     )
+    sale_currency = fields.Selection(related="contract_id.project_id.sale_currency")
     balance_usd = fields.Monetary(
-        related="plan_id.balance_usd", string="Остаток долга (USD)",
+        related="plan_id.balance_usd", string="Остаток долга",
         currency_field="currency_usd_id",
     )
     overdue_usd = fields.Monetary(
-        related="plan_id.overdue_usd", string="Просрочено (USD)",
+        related="plan_id.overdue_usd", string="Просрочено",
         currency_field="currency_usd_id",
     )
     next_due_date = fields.Date(related="plan_id.next_due_date")
@@ -50,7 +53,7 @@ class ConstructionCashWizard(models.TransientModel):
     )
     exchange_rate = fields.Float(string="Курс USD/TJS", digits=(12, 6))
     amount_usd = fields.Monetary(
-        string="В долларах", currency_field="currency_usd_id",
+        string="В валюте договора", currency_field="currency_usd_id",
         compute="_compute_amount_usd",
     )
     method_id = fields.Many2one(
@@ -91,11 +94,11 @@ class ConstructionCashWizard(models.TransientModel):
         if not plan:
             return
         # Suggest: everything overdue, otherwise the next installment.
-        self.exchange_rate = self.exchange_rate or plan.project_id.usd_tjs_rate or 0.0
+        project = plan.project_id
+        self.exchange_rate = self.exchange_rate or project.usd_tjs_rate or 0.0
+        self.pay_currency = project.sale_currency or "usd"
         suggested = plan.overdue_usd or plan.next_due_usd
-        if self.pay_currency == "tjs" and self.exchange_rate:
-            suggested = round(suggested * self.exchange_rate, 2)
-        self.amount = suggested
+        self.amount = round(project._from_base(suggested, self.pay_currency, self.exchange_rate), 2)
         self.amount_currency = self.pay_currency
 
     @api.onchange("pay_currency")
@@ -112,15 +115,14 @@ class ConstructionCashWizard(models.TransientModel):
             self.exchange_rate = rate
         self.amount_currency = self.pay_currency
 
-    @api.depends("amount", "pay_currency", "exchange_rate")
+    @api.depends("amount", "pay_currency", "exchange_rate", "contract_id")
     def _compute_amount_usd(self):
         for wiz in self:
-            if wiz.pay_currency == "usd":
-                wiz.amount_usd = wiz.amount
-            else:
-                wiz.amount_usd = (
-                    wiz.amount / wiz.exchange_rate if wiz.exchange_rate > 0 else 0.0
-                )
+            project = wiz.contract_id.project_id
+            if not project:
+                wiz.amount_usd = 0.0
+                continue
+            wiz.amount_usd = project._to_base(wiz.amount, wiz.pay_currency, wiz.exchange_rate)
 
     def _allocation(self):
         """[(schedule_line, amount_usd)] oldest unpaid first."""
@@ -145,11 +147,11 @@ class ConstructionCashWizard(models.TransientModel):
                 wiz.allocation_preview = False
                 continue
             alloc, rest = wiz._allocation()
-            fmt = lambda v: "{:,.2f}".format(v).replace(",", " ")
+            fmt = wiz.contract_id.project_id._fmt_money
             rows = Markup("").join(
                 Markup(
-                    "<tr><td>%s</td><td>%s</td><td class='text-end'>$ %s</td>"
-                    "<td class='text-end'><b>$ %s</b></td><td>%s</td></tr>"
+                    "<tr><td>%s</td><td>%s</td><td class='text-end'>%s</td>"
+                    "<td class='text-end'><b>%s</b></td><td>%s</td></tr>"
                 ) % (
                     escape(line.name),
                     line.due_date.strftime("%d.%m.%Y"),
@@ -163,7 +165,7 @@ class ConstructionCashWizard(models.TransientModel):
             if rest > 0.01:
                 warn = Markup(
                     "<div class='alert alert-danger mt-2'>%s</div>"
-                ) % (_("Сумма больше долга на $ %s") % fmt(rest))
+                ) % (_("Сумма больше долга на %s") % fmt(rest))
             wiz.allocation_preview = Markup(
                 "<table class='table table-sm'><thead><tr><th>Платёж</th>"
                 "<th>Срок</th><th class='text-end'>Долг</th>"
@@ -179,13 +181,15 @@ class ConstructionCashWizard(models.TransientModel):
             raise UserError(_("У договора нет подтверждённого плана оплаты."))
         if self.amount <= 0:
             raise ValidationError(_("Введите сумму больше нуля."))
-        if self.pay_currency == "tjs" and self.exchange_rate <= 0:
+        project = self.plan_id.project_id
+        base = project.sale_currency or "usd"
+        if self.pay_currency != base and self.exchange_rate <= 0:
             raise ValidationError(_("Укажите курс USD/TJS."))
         alloc, rest = self._allocation()
         if rest > 0.01:
             raise ValidationError(_(
-                "Сумма больше остатка долга (%(debt)s USD).",
-                debt="{:,.2f}".format(self.plan_id.balance_usd).replace(",", " "),
+                "Сумма больше остатка долга (%(debt)s).",
+                debt=project._fmt_money(self.plan_id.balance_usd),
             ))
 
         number = (self.receipt_number or "").strip()
@@ -206,18 +210,19 @@ class ConstructionCashWizard(models.TransientModel):
             "method_id": self.method_id.id,
             "pay_currency": self.pay_currency,
             "amount": self.amount,
-            "exchange_rate": self.exchange_rate if self.pay_currency == "tjs" else (
-                self.plan_id.project_id.usd_tjs_rate or 0.0),
+            "exchange_rate": self.exchange_rate or project.usd_tjs_rate or 0.0,
             "attachment": self.reference or False,
         })
         payments = Payment
         for line, take in alloc:
-            if self.pay_currency == "usd":
-                vals = {"amount": round(take, 2), "currency_id": usd.id,
+            pay_cur = usd if self.pay_currency == "usd" else tjs
+            if self.pay_currency == base:
+                vals = {"amount": round(take, 2), "currency_id": pay_cur.id,
                         "exchange_rate": 1.0}
             else:
-                vals = {"amount": round(take * self.exchange_rate, 2),
-                        "currency_id": tjs.id,
+                vals = {"amount": round(project._from_base(take, self.pay_currency,
+                                                           self.exchange_rate), 2),
+                        "currency_id": pay_cur.id,
                         "exchange_rate": self.exchange_rate}
             vals.update({
                 "schedule_id": line.id,

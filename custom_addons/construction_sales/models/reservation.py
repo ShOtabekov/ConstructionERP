@@ -68,7 +68,7 @@ class ConstructionReservation(models.Model):
     )
 
     price_usd = fields.Monetary(
-        string="Reserved Price (USD)",
+        string="Цена брони",
         currency_field="currency_usd_id",
         readonly=True,
         copy=False,
@@ -77,11 +77,10 @@ class ConstructionReservation(models.Model):
 
     currency_usd_id = fields.Many2one(
         "res.currency",
-        default=lambda self: self.env.ref(
-            "base.USD", raise_if_not_found=False
-        ),
-        readonly=True,
+        string="Валюта продаж",
+        related="project_id.sale_currency_id",
     )
+    sale_currency = fields.Selection(related="project_id.sale_currency")
 
     exchange_rate = fields.Float(
         string="USD/TJS Rate",

@@ -2,6 +2,7 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
+from odoo.addons.construction_core.tools.money import cur_code, from_base, to_base
 
 
 class ConstructionPaymentPlan(models.Model):
@@ -50,16 +51,16 @@ class ConstructionPaymentPlan(models.Model):
         readonly=True,
     )
 
+    # Валюта продаж ЖК (*_usd — суммы в ней)
     currency_usd_id = fields.Many2one(
         "res.currency",
-        string="USD Currency",
-        default=lambda self: self.env.ref("base.USD"),
-        readonly=True,
+        string="Валюта продаж",
+        related="project_id.sale_currency_id",
     )
 
     contract_amount_usd = fields.Monetary(
         related="contract_id.price_usd",
-        string="Contract Amount (USD)",
+        string="Сумма договора",
         currency_field="currency_usd_id",
         store=True,
         readonly=True,
@@ -83,7 +84,7 @@ class ConstructionPaymentPlan(models.Model):
     deposit_mode = fields.Selection(
         [
             ("percent", "Percentage"),
-            ("fixed", "Fixed Amount (USD)"),
+            ("fixed", "Сумма"),
         ],
         string="Deposit Type",
         required=True,
@@ -97,7 +98,7 @@ class ConstructionPaymentPlan(models.Model):
     )
 
     deposit_usd = fields.Monetary(
-        string="Initial Deposit (USD)",
+        string="Первоначальный взнос",
         compute="_compute_deposit_usd",
         store=True,
         currency_field="currency_usd_id",
@@ -132,14 +133,17 @@ class ConstructionPaymentPlan(models.Model):
         "res.currency",
         string="Schedule Currency",
         required=True,
-        default=lambda self: self.env.ref("base.USD"),
+        compute="_compute_schedule_currency_id",
+        store=True,
+        readonly=False,
+        precompute=True,
     )
 
     schedule_exchange_rate = fields.Float(
-        string="TJS per USD",
+        string="Курс USD/TJS",
         digits=(12, 6),
         default=1.0,
-        help="TJS for one USD. USD schedules use 1.",
+        help="Нужен, если валюта графика отличается от валюты продаж ЖК.",
     )
 
     schedule_ids = fields.One2many(
@@ -149,21 +153,21 @@ class ConstructionPaymentPlan(models.Model):
     )
 
     scheduled_usd = fields.Monetary(
-        string="Scheduled (USD)",
+        string="По графику",
         compute="_compute_financials",
         store=True,
         currency_field="currency_usd_id",
     )
 
     paid_usd = fields.Monetary(
-        string="Paid (USD)",
+        string="Оплачено",
         compute="_compute_financials",
         store=True,
         currency_field="currency_usd_id",
     )
 
     balance_usd = fields.Monetary(
-        string="Balance (USD)",
+        string="Остаток",
         compute="_compute_financials",
         store=True,
         currency_field="currency_usd_id",
@@ -188,7 +192,7 @@ class ConstructionPaymentPlan(models.Model):
     # Collections ("Должники")
     partner_phone = fields.Char(related="partner_id.phone", string="Телефон")
     overdue_usd = fields.Monetary(
-        string="Просрочено (USD)", currency_field="currency_usd_id",
+        string="Просрочено", currency_field="currency_usd_id",
         compute="_compute_debt", store=True,
     )
     overdue_days = fields.Integer(
@@ -214,7 +218,7 @@ class ConstructionPaymentPlan(models.Model):
         compute="_compute_debt", store=True,
     )
     next_due_usd = fields.Monetary(
-        string="Сумма следующего (USD)", currency_field="currency_usd_id",
+        string="Сумма следующего", currency_field="currency_usd_id",
         compute="_compute_debt", store=True,
     )
 
@@ -308,18 +312,23 @@ class ConstructionPaymentPlan(models.Model):
                     _("Number of installments must be at least 1.")
                 )
 
-    @api.constrains("schedule_exchange_rate", "schedule_currency_id")
-    def _check_schedule_rate(self):
+    @api.depends("contract_id")
+    def _compute_schedule_currency_id(self):
         usd = self.env.ref("base.USD")
         for plan in self:
+            if not plan.schedule_currency_id:
+                plan.schedule_currency_id = plan.contract_id.project_id.sale_currency_id or usd
+
+    @api.constrains("schedule_exchange_rate", "schedule_currency_id")
+    def _check_schedule_rate(self):
+        for plan in self:
+            base = plan.project_id.sale_currency or "usd"
             if (
                 plan.schedule_currency_id
-                and plan.schedule_currency_id != usd
+                and cur_code(plan.schedule_currency_id) != base
                 and plan.schedule_exchange_rate <= 0
             ):
-                raise ValidationError(
-                    _("A positive USD/TJS exchange rate is required.")
-                )
+                raise ValidationError(_("Укажите курс USD/TJS."))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -404,13 +413,13 @@ class ConstructionPaymentPlan(models.Model):
                     _("Please select a schedule currency.")
                 )
 
+            base = plan.project_id.sale_currency or "usd"
+            code = cur_code(currency)
             rate = 1.0
-            if currency != usd:
+            if code != base:
                 rate = plan.schedule_exchange_rate
                 if rate <= 0:
-                    raise ValidationError(
-                        _("A positive USD/TJS exchange rate is required.")
-                    )
+                    raise ValidationError(_("Укажите курс USD/TJS."))
 
             contract_usd = plan.contract_amount_usd
             deposit_usd = plan.deposit_usd
@@ -432,7 +441,7 @@ class ConstructionPaymentPlan(models.Model):
                 )
 
             def to_schedule_currency(amount_usd):
-                return currency.round(amount_usd * rate)
+                return currency.round(from_base(base, amount_usd, code, rate))
 
             total_schedule_amount = to_schedule_currency(contract_usd)
             deposit_amount = to_schedule_currency(deposit_usd)
@@ -511,10 +520,10 @@ class ConstructionPaymentPlan(models.Model):
             if abs(scheduled - plan.contract_amount_usd) > 0.01:
                 raise ValidationError(
                     _(
-                        "The payment schedule total (%s USD) must equal "
-                        "the contract amount (%s USD)."
+                        "Сумма графика (%(s)s) должна быть равна сумме договора (%(c)s).",
+                        s=plan.project_id._fmt_money(scheduled),
+                        c=plan.project_id._fmt_money(plan.contract_amount_usd),
                     )
-                    % (scheduled, plan.contract_amount_usd)
                 )
 
             super(ConstructionPaymentPlan, plan).write({

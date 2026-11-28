@@ -16,10 +16,16 @@ class ConstructionFinanceDashboard(models.TransientModel):
             record.name = _('Финансовая панель')
 
     currency_id = fields.Many2one(
-        "res.currency",
-        default=lambda self: self.env.ref("base.USD"),
-        readonly=True,
+        "res.currency", compute="_compute_currency_id",
     )
+
+    @api.depends("project_id")
+    def _compute_currency_id(self):
+        Project = self.env["construction.project"].sudo()
+        for dashboard in self:
+            projects = dashboard.project_id or Project.search([])
+            tjs = set(projects.mapped("sale_currency")) == {"tjs"}
+            dashboard.currency_id = self.env.ref("base.TJS" if tjs else "base.USD")
 
     date_from = fields.Date(
         string="From",

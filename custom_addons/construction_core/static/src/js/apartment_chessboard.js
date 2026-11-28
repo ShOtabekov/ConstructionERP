@@ -71,6 +71,7 @@ export class ApartmentChessboard extends Component {
                     "unit_type",
                     "area_total",
                     "total_price_usd",
+                    "currency_usd_id",
                     "state",
                     "floor_id",
                     "floor_number",
@@ -304,7 +305,9 @@ export class ApartmentChessboard extends Component {
         const kind = apartment.unit_type === "shop"
             ? `Маг. ${apartment.number}`
             : `Кв. ${apartment.number} · ${apartment.rooms}К`;
-        return `${kind} · ${apartment.area_total} м² · $${price} · ${STATUS[apartment.state] || apartment.state}`;
+        const tjs = apartment.currency_usd_id && apartment.currency_usd_id[1] === "TJS";
+        const money = tjs ? `${price} сом.` : `$${price}`;
+        return `${kind} · ${apartment.area_total} м² · ${money} · ${STATUS[apartment.state] || apartment.state}`;
     }
 
     unitMeta(apartment) {

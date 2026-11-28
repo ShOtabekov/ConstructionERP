@@ -247,7 +247,7 @@
                             <field name="area_living"/>
                         </group>
                     </group>
-                    <group string="Selling Price (USD)">
+                    <group string="Цена продажи">
                         <field name="currency_usd_id" invisible="1"/>
                         <field name="price_per_sqm_usd"/>
                         <field name="total_price_usd" readonly="1"/>

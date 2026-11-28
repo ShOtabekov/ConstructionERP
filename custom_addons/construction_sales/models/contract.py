@@ -66,14 +66,13 @@ class ConstructionContract(models.Model):
         tracking=True,
     )
 
+    # Валюта продаж ЖК: поля *_usd — суммы в этой валюте (имена исторические)
     currency_usd_id = fields.Many2one(
         "res.currency",
-        string="USD Currency",
-        default=lambda self: self.env.ref(
-            "base.USD", raise_if_not_found=False
-        ),
-        readonly=True,
+        string="Валюта продаж",
+        related="project_id.sale_currency_id",
     )
+    sale_currency = fields.Selection(related="project_id.sale_currency")
 
     currency_tjs_id = fields.Many2one(
         "res.currency",
@@ -83,7 +82,7 @@ class ConstructionContract(models.Model):
     )
 
     price_usd = fields.Monetary(
-        string="Contract Price (USD)",
+        string="Цена договора",
         currency_field="currency_usd_id",
         readonly=True,
         copy=False,
@@ -91,7 +90,7 @@ class ConstructionContract(models.Model):
     )
 
     exchange_rate = fields.Float(
-        string="USD/TJS Exchange Rate",
+        string="Курс USD/TJS",
         digits=(12, 6),
         readonly=True,
         copy=False,
@@ -403,7 +402,7 @@ class ConstructionContract(models.Model):
 
             if price_usd <= 0:
                 raise UserError(
-                    _("Apartment USD price must be greater than zero.")
+                    _("Цена квартиры должна быть больше нуля.")
                 )
 
             if exchange_rate <= 0:

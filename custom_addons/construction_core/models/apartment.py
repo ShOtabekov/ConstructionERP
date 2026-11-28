@@ -121,22 +121,21 @@ class ConstructionApartment(models.Model):
     )
 
     # New USD fields
+    # Валюта продаж ЖК (USD или сомони). Поля *_usd хранят суммы
+    # в этой валюте; имена полей исторические.
     currency_usd_id = fields.Many2one(
         "res.currency",
-        string="USD Currency",
-        default=lambda self: self.env.ref(
-            "base.USD", raise_if_not_found=False
-        ),
-        readonly=True,
+        string="Валюта продаж",
+        related="project_id.sale_currency_id",
     )
 
     price_per_sqm_usd = fields.Monetary(
-        string="Price per m2 (USD)",
+        string="Цена за м²",
         currency_field="currency_usd_id",
     )
 
     total_price_usd = fields.Monetary(
-        string="Total Price (USD)",
+        string="Стоимость",
         compute="_compute_total_price_usd",
         store=True,
         currency_field="currency_usd_id",
@@ -145,7 +144,7 @@ class ConstructionApartment(models.Model):
     # Manual USD to TJS exchange rate for apartment pricing
     # One exchange rate per project (residential complex).
     usd_tjs_rate = fields.Float(
-        related="project_id.usd_tjs_rate",
+        related="project_id.sale_rate",
         store=True,
         readonly=True,
         string="USD/TJS Exchange Rate",
@@ -355,7 +354,7 @@ class ConstructionApartment(models.Model):
 
             if record.price_per_sqm_usd < 0:
                 raise ValidationError(
-                    "USD price per square meter cannot be negative."
+                    "Цена за м² не может быть отрицательной."
                 )
 
     # ------------------------------------------------------------------
@@ -458,6 +457,7 @@ class ConstructionApartment(models.Model):
             "total_price_usd": self.total_price_usd,
             "total_price_tjs": self.total_price_tjs,
             "usd_tjs_rate": self.usd_tjs_rate,
+            "currency": "сом." if self.project_id.sale_currency == "tjs" else "$",
             "unit_type": self.unit_type,
             "plan": self._plan_data(),
             "state": self.state,

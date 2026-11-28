@@ -26,8 +26,9 @@
                                    invisible="not discount_usd"
                                    decoration-danger="discount_usd &gt; 0"
                                    decoration-success="discount_usd &lt; 0"/>
-                            <field name="exchange_rate"/>
-                            <field name="price_tjs" readonly="1"/>
+                            <field name="sale_currency" invisible="1"/>
+                            <field name="exchange_rate" invisible="sale_currency == 'tjs'"/>
+                            <field name="price_tjs" readonly="1" invisible="sale_currency == 'tjs'"/>
                         </group>
                         <group string="Клиент">
                             <field name="partner_id"
@@ -66,7 +67,7 @@
                             <div class="o_row" invisible="payment_type == 'full'">
                                 <field name="deposit_value"/>
                                 <span invisible="deposit_mode != 'percent'">%</span>
-                                <span invisible="deposit_mode != 'fixed'">USD</span>
+                                <field name="currency_label" nolabel="1" readonly="1" class="d-inline" invisible="deposit_mode != 'fixed'"/>
                             </div>
                             <field name="deposit_usd" invisible="payment_type == 'full'"/>
                         </group>

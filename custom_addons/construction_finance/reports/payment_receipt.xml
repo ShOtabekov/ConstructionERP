@@ -16,6 +16,8 @@
             <t t-foreach="docs" t-as="o">
                 <t t-set="fmt" t-value="lambda v: '{:,.2f}'.format(v or 0).replace(',', ' ')"/>
                 <t t-set="is_usd" t-value="o.currency_id.name == 'USD'"/>
+                <t t-set="prj" t-value="o.project_id"/>
+                <t t-set="same_cur" t-value="o.currency_id == prj.sale_currency_id"/>
                 <t t-call="web.external_layout">
                     <div class="page" style="font-size: 14px;">
                         <h3 class="text-center">КВИТАНЦИЯ № <span t-field="o.name"/></h3>
@@ -33,18 +35,18 @@
                             <tr><td>Назначение</td><td><span t-field="o.schedule_id.name"/></td></tr>
                             <tr><td>Способ оплаты</td><td><span t-field="o.method_id.name"/></td></tr>
                             <tr t-if="o.reference"><td>№ документа</td><td><span t-field="o.reference"/></td></tr>
-                            <tr t-if="not is_usd"><td>Курс USD/TJS</td><td t-esc="o.exchange_rate"/></tr>
+                            <tr t-if="not same_cur"><td>Курс USD/TJS</td><td t-esc="o.exchange_rate"/></tr>
                         </table>
                         <h4 class="mt-4">
                             Сумма: <t t-esc="fmt(o.amount)"/> <t t-esc="'USD' if is_usd else 'сомони'"/>
-                            <small t-if="not is_usd" class="text-muted">(= <t t-esc="fmt(o.amount_usd)"/> USD)</small>
+                            <small t-if="not same_cur" class="text-muted">(= <t t-esc="prj._fmt_money(o.amount_usd)"/>)</small>
                         </h4>
                         <p><i>Сумма прописью:
                             <t t-esc="o.contract_id._amount_words(o.amount, 'USD' if is_usd else 'TJS')"/></i></p>
                         <t t-set="plan" t-value="o.plan_id"/>
                         <p t-if="plan" class="mt-3">
-                            Оплачено по договору всего: <b><t t-esc="fmt(plan.paid_usd)"/> USD</b>.
-                            Остаток: <b><t t-esc="fmt(plan.balance_usd)"/> USD</b>.
+                            Оплачено по договору всего: <b><t t-esc="prj._fmt_money(plan.paid_usd)"/></b>.
+                            Остаток: <b><t t-esc="prj._fmt_money(plan.balance_usd)"/></b>.
                         </p>
                         <div class="row" style="margin-top: 70px;">
                             <div class="col-6">Кассир: ____________________

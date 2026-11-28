@@ -24,7 +24,7 @@
                             <div class="o_row" invisible="penalty_mode == 'none'">
                                 <field name="penalty_value"/>
                                 <span invisible="penalty_mode == 'fixed'">%</span>
-                                <span invisible="penalty_mode != 'fixed'">USD</span>
+                                <field name="currency_usd_id" readonly="1" nolabel="1" options="{'no_open': True}" invisible="penalty_mode != 'fixed'"/>
                             </div>
                             <field name="penalty_usd" readonly="1"/>
                             <field name="refund_usd" readonly="1"
