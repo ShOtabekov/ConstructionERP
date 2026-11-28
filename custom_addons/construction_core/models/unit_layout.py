@@ -19,6 +19,13 @@ class ConstructionUnitLayout(models.Model):
         ondelete="cascade",
         index=True,
     )
+    floor_plan_id = fields.Many2one(
+        "construction.floor.plan",
+        string="Особые этажи",
+        ondelete="cascade",
+        index=True,
+        help="Пусто — квартира типового этажа.",
+    )
     sequence = fields.Integer(string="Position", default=1)
     name = fields.Char(compute="_compute_name", store=True)
     unit_type = fields.Selection(

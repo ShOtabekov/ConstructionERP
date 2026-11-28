@@ -180,6 +180,7 @@ class ConstructionBlockWizard(models.TransientModel):
             "code": spec["code"],
             "project_id": self.project_id.id,
             "floor_plan_image": spec["image"] or False,
+            "numbering": self.numbering,
         })
         unit_images = spec.get("unit_images") or []
         layouts = self.env["construction.unit.layout"].create([

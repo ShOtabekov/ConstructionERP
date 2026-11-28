@@ -209,12 +209,19 @@ class ConstructionApartment(models.Model):
         self.ensure_one()
         layout = self.layout_id
         building = self.building_id
-        if not (layout and building and building.floor_plan_image
-                and (layout.plan_x or layout.plan_y)):
+        if not (layout and building and (layout.plan_x or layout.plan_y)):
+            return None
+        special = layout.floor_plan_id
+        if special:
+            if not special.image:
+                return None
+            url = "/web/image/construction.floor.plan/%d/image" % special.id
+        elif building.floor_plan_image:
+            url = "/web/image/construction.building/%d/floor_plan_image" % building.id
+        else:
             return None
         return {
-            "url": "/web/image/construction.building/%d/floor_plan_image"
-                   % building.id,
+            "url": url,
             "x": layout.plan_x,
             "y": layout.plan_y,
             "unit_url": (
@@ -228,6 +235,7 @@ class ConstructionApartment(models.Model):
         "layout_id.plan_y",
         "layout_id.plan_image",
         "building_id.floor_plan_image",
+        "layout_id.floor_plan_id.image",
     )
     def _compute_plan_html(self):
         for record in self:

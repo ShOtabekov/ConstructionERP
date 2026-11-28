@@ -30,7 +30,29 @@ class ConstructionBuilding(models.Model):
         "construction.unit.layout",
         "building_id",
         string="Floor Layout",
+        domain=[("floor_plan_id", "=", False)],
     )
+    floor_plan_ids = fields.One2many(
+        "construction.floor.plan", "building_id", string="Особые этажи",
+    )
+    numbering = fields.Selection(
+        [
+            ("floor", "По этажам: 201, 202 … 2001"),
+            ("through", "Сквозная по блоку: 1, 2, 3 …"),
+        ],
+        string="Нумерация", default="floor", required=True,
+    )
+
+    def action_add_special_floors(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Особые этажи",
+            "res_model": "construction.special.floor.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_building_id": self.id},
+        }
 
     def action_open_plan_editor(self):
         """Редактор плана: загрузка плана этажа и расстановка квартир."""

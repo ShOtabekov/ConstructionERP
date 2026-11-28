@@ -14,14 +14,14 @@
                     </div>
                     <div class="text-muted small" t-if="state.building and state.building.project_id">
                         <t t-esc="state.building.project_id[1]"/>
-                        <t t-if="state.layouts.length"> · расставлено <t t-esc="placedCount"/> из <t t-esc="state.layouts.length"/></t>
+                        <t t-if="visibleLayouts.length"> · расставлено <t t-esc="placedCount"/> из <t t-esc="visibleLayouts.length"/></t>
                     </div>
                 </div>
                 <t t-if="state.building">
                     <button class="btn btn-secondary" t-on-click="() => this.pickFile('floor')"
                             t-att-disabled="state.saving">
                         <i class="fa fa-upload me-1"/>
-                        <t t-if="state.planUrl">Заменить план этажа</t>
+                        <t t-if="planUrl">Заменить план этажа</t>
                         <t t-else="">Загрузить план этажа</t>
                     </button>
                     <button class="btn btn-primary" t-on-click="saveAndClose"
@@ -38,6 +38,16 @@
                 </button>
             </div>
 
+            <div t-if="!state.loading and !state.upload and state.variants.length > 1"
+                 class="o_pe_tabs d-flex gap-1 flex-wrap">
+                <t t-foreach="state.variants" t-as="variant" t-key="variant.id">
+                    <button class="btn btn-sm"
+                            t-att-class="variant.id === state.variantId ? 'btn-primary' : 'btn-outline-secondary'"
+                            t-on-click="() => this.switchVariant(variant)">
+                        <t t-esc="variant.label"/>
+                    </button>
+                </t>
+            </div>
             <div t-if="state.loading" class="p-5 text-center text-muted">
                 <i class="fa fa-spinner fa-spin"/> Загрузка…
             </div>
@@ -100,9 +110,12 @@
             <!-- Основной экран: план + список квартир -->
             <div t-else="" class="o_pe_body flex-grow-1 d-flex">
                 <div class="o_pe_plan_area flex-grow-1">
-                    <div t-if="!state.planUrl" class="o_pe_empty">
+                    <div t-if="!planUrl" class="o_pe_empty">
                         <i class="fa fa-map-o fa-3x mb-3"/>
-                        <div class="mb-1">У блока ещё нет плана этажа.</div>
+                        <div class="mb-1">
+                            <t t-if="state.variantId">Для этих этажей ещё нет плана.</t>
+                            <t t-else="">У блока ещё нет плана этажа.</t>
+                        </div>
                         <div class="text-muted small mb-3">Подойдёт JPG, PNG или PDF из проекта. Из PDF можно выбрать страницу и обрезать нужный блок.</div>
                         <button class="btn btn-primary" t-on-click="() => this.pickFile('floor')">
                             <i class="fa fa-upload me-1"/>Загрузить план этажа
@@ -119,8 +132,8 @@
                         <div class="o_pe_plan" t-ref="plan"
                              t-on-click="onPlanClick" t-on-pointermove="onPlanMove"
                              t-on-pointerup="onPlanUp">
-                            <img t-att-src="state.planUrl" alt="План этажа" draggable="false"/>
-                            <t t-foreach="state.layouts" t-as="layout" t-key="layout.id">
+                            <img t-att-src="planUrl" alt="План этажа" draggable="false"/>
+                            <t t-foreach="visibleLayouts" t-as="layout" t-key="layout.id">
                                 <span t-if="isPlaced(layout)" class="o_pe_marker"
                                       t-att-class="{ 'o_pe_marker_selected': layout.id === state.selectedId }"
                                       t-attf-style="left: {{layout.x}}%; top: {{layout.y}}%;"
@@ -135,11 +148,11 @@
                 </div>
 
                 <div class="o_pe_side">
-                    <div class="o_pe_side_title">Квартиры типового этажа</div>
-                    <div t-if="!state.layouts.length" class="text-muted small p-3">
+                    <div class="o_pe_side_title">Квартиры: <t t-esc="variant ? variant.label : ''"/></div>
+                    <div t-if="!visibleLayouts.length" class="text-muted small p-3">
                         В блоке нет планировок квартир. Добавьте их в карточке блока, вкладка «Floor Layout».
                     </div>
-                    <t t-foreach="state.layouts" t-as="layout" t-key="layout.id">
+                    <t t-foreach="visibleLayouts" t-as="layout" t-key="layout.id">
                         <div class="o_pe_item"
                              t-att-class="{ 'o_pe_item_selected': layout.id === state.selectedId }"
                              t-on-click="() => this.select(layout)">

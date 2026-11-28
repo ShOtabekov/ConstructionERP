@@ -50,12 +50,14 @@ export class PlanEditor extends Component {
         const params = this.props.action?.params || {};
         const context = this.props.action?.context || {};
         this.buildingId = params.building_id || context.active_id || false;
+        this.startVariant = params.floor_plan_id || 0;
 
         this.state = useState({
             loading: true,
             error: null,
             building: null,
-            planUrl: "",
+            variants: [],
+            variantId: 0,
             layouts: [],
             selectedId: null,
             dirty: {},
@@ -83,11 +85,15 @@ export class PlanEditor extends Component {
         }
         try {
             await this.loadBuilding();
+            await this.loadVariants();
+            if (this.state.variants.some((v) => v.id === this.startVariant)) {
+                this.state.variantId = this.startVariant;
+            }
             const layouts = await this.orm.searchRead(
                 "construction.unit.layout",
                 [["building_id", "=", this.buildingId]],
                 ["sequence", "name", "unit_type", "rooms", "area_total",
-                 "plan_x", "plan_y", "plan_image", "apartment_count"],
+                 "plan_x", "plan_y", "plan_image", "apartment_count", "floor_plan_id"],
                 { order: "sequence, id", context: { bin_size: true } },
             );
             this.state.layouts = layouts.map((l) => ({
@@ -98,9 +104,9 @@ export class PlanEditor extends Component {
                 y: l.plan_y || 0,
                 hasPlan: Boolean(l.plan_image),
                 count: l.apartment_count,
+                variantId: l.floor_plan_id ? l.floor_plan_id[0] : 0,
             }));
-            const first = this.state.layouts.find((l) => !this.isPlaced(l)) || this.state.layouts[0];
-            this.state.selectedId = first ? first.id : null;
+            this.selectFirstOfVariant();
         } catch (error) {
             this.state.error = error.data?.message || error.message || String(error);
         } finally {
@@ -119,9 +125,55 @@ export class PlanEditor extends Component {
             throw new Error("Блок не найден");
         }
         this.state.building = building;
-        this.state.planUrl = building.floor_plan_image
-            ? `/web/image/construction.building/${building.id}/floor_plan_image?unique=${encodeURIComponent(building.write_date)}`
-            : "";
+    }
+
+    async loadVariants() {
+        const plans = await this.orm.searchRead(
+            "construction.floor.plan",
+            [["building_id", "=", this.buildingId]],
+            ["name", "floors_label", "image", "write_date"],
+            { order: "floor_from, id", context: { bin_size: true } },
+        );
+        const b = this.state.building;
+        this.state.variants = [
+            {
+                id: 0,
+                label: "Типовой этаж",
+                url: b.floor_plan_image
+                    ? `/web/image/construction.building/${b.id}/floor_plan_image?unique=${encodeURIComponent(b.write_date)}`
+                    : "",
+            },
+            ...plans.map((p) => ({
+                id: p.id,
+                label: `${p.name} · ${p.floors_label}`,
+                url: p.image
+                    ? `/web/image/construction.floor.plan/${p.id}/image?unique=${encodeURIComponent(p.write_date)}`
+                    : "",
+            })),
+        ];
+    }
+
+    get variant() {
+        return this.state.variants.find((v) => v.id === this.state.variantId) || this.state.variants[0];
+    }
+
+    get planUrl() {
+        return this.variant ? this.variant.url : "";
+    }
+
+    get visibleLayouts() {
+        return this.state.layouts.filter((l) => l.variantId === this.state.variantId);
+    }
+
+    selectFirstOfVariant() {
+        const list = this.visibleLayouts;
+        const first = list.find((l) => !this.isPlaced(l)) || list[0];
+        this.state.selectedId = first ? first.id : null;
+    }
+
+    switchVariant(variant) {
+        this.state.variantId = variant.id;
+        this.selectFirstOfVariant();
     }
 
     // ------------------------------------------------------------------
@@ -133,7 +185,7 @@ export class PlanEditor extends Component {
     }
 
     get placedCount() {
-        return this.state.layouts.filter((l) => this.isPlaced(l)).length;
+        return this.visibleLayouts.filter((l) => this.isPlaced(l)).length;
     }
 
     get dirtyCount() {
@@ -153,7 +205,7 @@ export class PlanEditor extends Component {
     }
 
     selectNextUnplaced(after) {
-        const list = this.state.layouts;
+        const list = this.visibleLayouts;
         const start = list.findIndex((l) => l.id === after.id);
         for (let i = 1; i <= list.length; i++) {
             const candidate = list[(start + i) % list.length];
@@ -422,10 +474,17 @@ export class PlanEditor extends Component {
         try {
             if (upload.target === "floor") {
                 const data = await this.buildImage(upload, FLOOR_MAX_SIDE);
-                await this.orm.write("construction.building", [this.buildingId], {
-                    floor_plan_image: data,
-                });
-                await this.loadBuilding();
+                if (this.state.variantId) {
+                    await this.orm.write("construction.floor.plan", [this.state.variantId], {
+                        image: data,
+                    });
+                } else {
+                    await this.orm.write("construction.building", [this.buildingId], {
+                        floor_plan_image: data,
+                    });
+                    await this.loadBuilding();
+                }
+                await this.loadVariants();
                 this.notification.add(
                     this.placedCount
                         ? "План этажа заменён. Проверьте, что метки квартир стоят на своих местах."

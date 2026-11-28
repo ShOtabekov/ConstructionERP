@@ -1,6 +1,6 @@
 {
     "name": "Construction Core",
-    "version": "19.0.1.13.0",
+    "version": "19.0.1.14.0",
     "category": "Construction",
     "summary": "Construction projects and real estate management",
     "author": "Construction ERP",
@@ -12,6 +12,7 @@
         "views/project_views.xml",
         "views/real_estate_views.xml",
         "views/block_wizard_views.xml",
+        "views/special_floor_views.xml",
         "views/price_wizard_views.xml",
         "views/chessboard_views.xml",
         "views/project_image_views.xml",
