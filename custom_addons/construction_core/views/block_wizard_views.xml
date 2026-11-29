@@ -28,6 +28,9 @@
                     <div class="alert alert-info" role="status">
                         <i class="fa fa-info-circle" title="Info"/> <field name="summary" readonly="1" nolabel="1" class="d-inline"/>
                     </div>
+                    <div class="text-muted mb-2" invisible="preset != 'custom'">
+                        План этажа (JPG, PNG или PDF) загружается после нажатия «Создать» — сразу откроется редактор плана.
+                    </div>
                     <notebook invisible="preset == 'all'">
                         <page string="Floor Layout" name="layout">
                             <field name="line_ids">
@@ -40,7 +43,7 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Floor Plan" name="plan">
+                        <page string="Floor Plan" name="plan" invisible="preset == 'custom'">
                             <field name="floor_plan_image" widget="image"
                                    options="{'size': [0, 480]}"/>
                         </page>
