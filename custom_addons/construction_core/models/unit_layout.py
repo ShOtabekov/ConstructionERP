@@ -46,6 +46,10 @@ class ConstructionUnitLayout(models.Model):
         digits=(5, 2),
         help="Vertical position of the unit on the floor plan, 0-100 %.",
     )
+    plan_polygon = fields.Text(
+        string="Контур на плане",
+        help="Углы квартиры на плане этажа: JSON [[x%, y%], ...].",
+    )
     plan_image = fields.Image(
         string="Unit Plan",
         max_width=1600,

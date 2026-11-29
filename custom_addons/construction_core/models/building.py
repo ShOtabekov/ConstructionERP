@@ -65,6 +65,7 @@ class ConstructionBuilding(models.Model):
             src = by_seq.get(layout.sequence)
             if src:
                 layout.write({"plan_x": src.plan_x, "plan_y": src.plan_y,
+                              "plan_polygon": src.plan_polygon,
                               "plan_image": src.plan_image})
                 copied += 1
         return copied

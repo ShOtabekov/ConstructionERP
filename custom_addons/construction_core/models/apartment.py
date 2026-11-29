@@ -219,8 +219,19 @@ class ConstructionApartment(models.Model):
             url = "/web/image/construction.building/%d/floor_plan_image" % building.id
         else:
             return None
+        polygon = None
+        if layout.plan_polygon:
+            try:
+                import json
+                pts = json.loads(layout.plan_polygon)
+                if isinstance(pts, list) and len(pts) >= 3:
+                    polygon = [[float(p[0]), float(p[1])] for p in pts]
+            except (ValueError, TypeError, IndexError):
+                polygon = None
         return {
             "url": url,
+            "polygon": polygon,
+            "points": " ".join("%.2f,%.2f" % (p[0], p[1]) for p in polygon) if polygon else "",
             "x": layout.plan_x,
             "y": layout.plan_y,
             "unit_url": (
@@ -229,12 +240,32 @@ class ConstructionApartment(models.Model):
             ),
         }
 
+    @staticmethod
+    def _plan_mark_html(plan):
+        """Контур квартиры (если обведён) или круглая метка."""
+        if plan.get("points"):
+            return Markup(
+                '<svg viewBox="0 0 100 100" preserveAspectRatio="none" '
+                'style="position:absolute;left:0;top:0;width:100%%;height:100%%;'
+                'pointer-events:none;">'
+                '<polygon points="%s" fill="rgba(229,57,53,.30)" stroke="#e53935" '
+                'stroke-width="3" vector-effect="non-scaling-stroke"/></svg>'
+            ) % plan["points"]
+        return Markup(
+            '<span style="position:absolute;left:%(x).2f%%;top:%(y).2f%%;'
+            'width:64px;height:64px;transform:translate(-50%%,-50%%);'
+            'border:5px solid #e53935;border-radius:50%%;'
+            'box-shadow:0 0 0 2000px rgba(0,0,0,.28);'
+            'pointer-events:none;"></span>'
+        ) % plan
+
     @api.depends(
         "layout_id.plan_x",
         "layout_id.plan_y",
         "layout_id.plan_image",
         "building_id.floor_plan_image",
         "layout_id.floor_plan_id.image",
+        "layout_id.plan_polygon",
     )
     def _compute_plan_html(self):
         for record in self:
@@ -257,13 +288,8 @@ class ConstructionApartment(models.Model):
                 'border-radius:8px;border:1px solid #dee2e6;">'
                 '<a href="%(url)s" target="_blank">'
                 '<img src="%(url)s" style="display:block;max-width:100%%;'
-                'height:auto;" alt="plan"/></a>'
-                '<span style="position:absolute;left:%(x).2f%%;top:%(y).2f%%;'
-                'width:64px;height:64px;transform:translate(-50%%,-50%%);'
-                'border:5px solid #e53935;border-radius:50%%;'
-                'box-shadow:0 0 0 2000px rgba(0,0,0,.28);'
-                'pointer-events:none;"></span></div>'
-            ) % plan
+                'height:auto;" alt="plan"/></a>%(mark)s</div>'
+            ) % dict(plan, mark=record._plan_mark_html(plan))
 
     @api.depends("area_total", "price_per_sqm")
     def _compute_total_price(self):

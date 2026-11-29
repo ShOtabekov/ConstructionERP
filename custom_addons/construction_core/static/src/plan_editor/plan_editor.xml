@@ -134,19 +134,50 @@
                         </button>
                     </div>
                     <t t-else="">
-                        <div class="text-muted small mb-2">
-                            <t t-if="selected">
+                        <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn" t-att-class="state.mode === 'point' ? 'btn-primary' : 'btn-outline-secondary'"
+                                        t-on-click="() => this.setMode('point')">
+                                    <i class="fa fa-map-marker me-1"/>Метка
+                                </button>
+                                <button class="btn" t-att-class="state.mode === 'contour' ? 'btn-primary' : 'btn-outline-secondary'"
+                                        t-on-click="() => this.setMode('contour')">
+                                    <i class="fa fa-object-ungroup me-1"/>Контур квартиры
+                                </button>
+                            </div>
+                            <t t-if="state.mode === 'contour' and selected">
+                                <span class="text-muted small">
+                                    Кликайте по углам квартиры <strong>№<t t-esc="selected.sequence"/></strong> по порядку,
+                                    затем «Готово» (или клик по первой точке).
+                                </span>
+                                <button class="btn btn-sm btn-primary" t-att-disabled="state.draft.length &lt; 3"
+                                        t-on-click="finishContour">Готово</button>
+                                <button class="btn btn-sm btn-outline-secondary" t-att-disabled="!state.draft.length"
+                                        t-on-click="undoPoint">Отменить точку</button>
+                            </t>
+                            <span t-elif="selected" class="text-muted small">
                                 Кликните на плане место квартиры
                                 <strong>№<t t-esc="selected.sequence"/></strong>. Метку можно перетащить.
-                            </t>
-                            <t t-else="">Выберите квартиру в списке справа.</t>
+                            </span>
+                            <span t-else="" class="text-muted small">Выберите квартиру в списке справа.</span>
                         </div>
                         <div class="o_pe_plan" t-ref="plan"
                              t-on-click="onPlanClick" t-on-pointermove="onPlanMove"
                              t-on-pointerup="onPlanUp">
                             <img t-att-src="planUrl" alt="План этажа" draggable="false"/>
+                            <svg class="o_pe_svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                                <t t-foreach="visibleLayouts" t-as="layout" t-key="layout.id">
+                                    <polygon t-if="layout.polygon.length" t-att-points="points(layout.polygon)"
+                                             t-att-class="layout.id === state.selectedId ? 'o_pe_poly o_pe_poly_sel' : 'o_pe_poly'"/>
+                                </t>
+                                <polyline t-if="state.draft.length" class="o_pe_draft"
+                                          t-att-points="points(state.draft)"/>
+                                <t t-foreach="state.draft" t-as="pt" t-key="pt_index">
+                                    <circle t-att-cx="pt[0]" t-att-cy="pt[1]" r="0.6" class="o_pe_draft_pt"/>
+                                </t>
+                            </svg>
                             <t t-foreach="visibleLayouts" t-as="layout" t-key="layout.id">
-                                <span t-if="isPlaced(layout)" class="o_pe_marker"
+                                <span t-if="isPlaced(layout) and state.mode === 'point'" class="o_pe_marker"
                                       t-att-class="{ 'o_pe_marker_selected': layout.id === state.selectedId }"
                                       t-attf-style="left: {{layout.x}}%; top: {{layout.y}}%;"
                                       t-att-title="layout.name"
@@ -177,6 +208,7 @@
                                     <div class="small text-muted">
                                         <t t-if="isPlaced(layout)">на плане</t>
                                         <t t-else="">не расставлена</t>
+                                        <t t-if="layout.polygon.length"> · обведена</t>
                                         <t t-if="layout.hasPlan"> · есть планировка</t>
                                     </div>
                                 </div>
@@ -194,6 +226,10 @@
                                     <button t-if="layout.hasPlan" class="btn btn-sm btn-outline-secondary"
                                             t-on-click.stop="() => this.removeUnitPlan(layout)">
                                         Убрать планировку
+                                    </button>
+                                    <button t-if="layout.polygon.length" class="btn btn-sm btn-outline-secondary"
+                                            t-on-click.stop="() => this.clearContour(layout)">
+                                        Убрать контур
                                     </button>
                                     <button t-if="isPlaced(layout)" class="btn btn-sm btn-outline-secondary"
                                             t-on-click.stop="() => this.removeMarker(layout)">

@@ -163,7 +163,11 @@
                             <a t-att-href="card.plan.url" target="_blank" title="Открыть план">
                                 <img t-att-src="card.plan.url" alt="План этажа"/>
                             </a>
-                            <span class="o_plan_marker"
+                            <svg t-if="card.plan.points" class="o_plan_contour" viewBox="0 0 100 100"
+                                 preserveAspectRatio="none">
+                                <polygon t-att-points="card.plan.points"/>
+                            </svg>
+                            <span t-else="" class="o_plan_marker"
                                   t-attf-style="left: {{card.plan.x}}%; top: {{card.plan.y}}%;"/>
                         </div>
                     </t>

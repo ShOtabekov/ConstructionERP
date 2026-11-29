@@ -67,6 +67,8 @@ export class PlanEditor extends Component {
             imageVersion: 1,
             copySources: [],
             copyOpen: false,
+            mode: "point",      // "point" — метка, "contour" — обвод квартиры
+            draft: [],          // точки контура, который сейчас рисуется
         });
         this.drag = null;
         this.cropDrag = null;
@@ -97,7 +99,8 @@ export class PlanEditor extends Component {
                 "construction.unit.layout",
                 [["building_id", "=", this.buildingId]],
                 ["sequence", "name", "unit_type", "rooms", "area_total",
-                 "plan_x", "plan_y", "plan_image", "apartment_count", "floor_plan_id"],
+                 "plan_x", "plan_y", "plan_image", "apartment_count", "floor_plan_id",
+                 "plan_polygon"],
                 { order: "sequence, id", context: { bin_size: true } },
             );
             this.state.layouts = layouts.map((l) => ({
@@ -109,6 +112,7 @@ export class PlanEditor extends Component {
                 hasPlan: Boolean(l.plan_image),
                 count: l.apartment_count,
                 variantId: l.floor_plan_id ? l.floor_plan_id[0] : 0,
+                polygon: this.parsePolygon(l.plan_polygon),
             }));
             this.selectFirstOfVariant();
         } catch (error) {
@@ -205,6 +209,9 @@ export class PlanEditor extends Component {
     }
 
     select(layout) {
+        if (this.state.selectedId !== layout.id) {
+            this.state.draft = [];
+        }
         this.state.selectedId = layout.id;
     }
 
@@ -227,7 +234,58 @@ export class PlanEditor extends Component {
         this.state.closeArmed = false;
     }
 
+    parsePolygon(text) {
+        try {
+            const pts = JSON.parse(text || "[]");
+            return Array.isArray(pts) && pts.length >= 3 ? pts : [];
+        } catch {
+            return [];
+        }
+    }
+
+    points(list) {
+        return list.map((p) => `${p[0]},${p[1]}`).join(" ");
+    }
+
+    setMode(mode) {
+        this.state.mode = mode;
+        this.state.draft = [];
+    }
+
+    finishContour() {
+        const layout = this.selected;
+        if (!layout || this.state.draft.length < 3) {
+            this.notification.add("Отметьте хотя бы 3 угла квартиры.", { type: "warning" });
+            return;
+        }
+        const pts = this.state.draft.map((p) => [p[0], p[1]]);
+        layout.polygon = pts;
+        // метка — в центре контура (для списка «на плане» и старых карточек)
+        const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+        const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+        layout.x = clamp(cx);
+        layout.y = clamp(cy);
+        this.state.dirty[layout.id] = true;
+        this.state.closeArmed = false;
+        this.state.draft = [];
+        const next = this.visibleLayouts.find((l) => !l.polygon.length && l.id !== layout.id);
+        if (next) {
+            this.state.selectedId = next.id;
+        }
+    }
+
+    undoPoint() {
+        this.state.draft.pop();
+    }
+
+    clearContour(layout) {
+        layout.polygon = [];
+        this.state.dirty[layout.id] = true;
+        this.state.draft = [];
+    }
+
     removeMarker(layout) {
+        layout.polygon = [];
         this.setPosition(layout, 0, 0);
         this.state.selectedId = layout.id;
     }
@@ -255,6 +313,16 @@ export class PlanEditor extends Component {
             return;
         }
         const { x, y } = this.pointToPercent(ev, this.planRef.el);
+        if (this.state.mode === "contour") {
+            const draft = this.state.draft;
+            // клик рядом с первой точкой — замкнуть контур
+            if (draft.length >= 3 && Math.abs(draft[0][0] - x) < 1.2 && Math.abs(draft[0][1] - y) < 1.2) {
+                this.finishContour();
+                return;
+            }
+            draft.push([x, y]);
+            return;
+        }
         const wasPlaced = this.isPlaced(layout);
         this.setPosition(layout, x, y);
         if (!wasPlaced) {
@@ -307,6 +375,7 @@ export class PlanEditor extends Component {
                     await this.orm.write("construction.unit.layout", [id], {
                         plan_x: layout.x,
                         plan_y: layout.y,
+                        plan_polygon: layout.polygon.length ? JSON.stringify(layout.polygon) : false,
                     });
                 }
             }
