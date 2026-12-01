@@ -13,3 +13,4 @@ from . import print_docs
 from . import cash_docs
 from . import reservation_dossier
 from . import contract_template
+from . import client_pack

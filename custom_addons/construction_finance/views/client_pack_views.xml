@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- ЖК: вкладка «Пакет данных» и кнопка экспорта -->
+    <record id="view_construction_project_form_pack" model="ir.ui.view">
+        <field name="name">construction.project.form.pack</field>
+        <field name="model">construction.project</field>
+        <field name="inherit_id" ref="construction_core.view_construction_project_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_pack_export" type="object" string="Экспорт пакета ЖК"
+                        icon="fa-cube" groups="base.group_system"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Пакет данных" name="client_pack"
+                      groups="base.group_system,construction_core.group_construction_admin">
+                    <group>
+                        <group>
+                            <field name="pack_code"/>
+                            <field name="pack_version"/>
+                            <field name="pack_date"/>
+                        </group>
+                        <group>
+                            <div class="text-muted" colspan="2">
+                                Пакет — это всё, что у застройщика своё: ЖК, блоки, квартиры, планы и контуры,
+                                шаблоны договоров, реквизиты. Готовится в «мастерской» Actually_team и
+                                устанавливается у клиента одним файлом или через интернет.
+                            </div>
+                        </group>
+                    </group>
+                    <field name="pack_history_ids" readonly="1">
+                        <list>
+                            <field name="date"/>
+                            <field name="direction"/>
+                            <field name="version"/>
+                            <field name="user_id"/>
+                            <field name="notes"/>
+                            <field name="summary" optional="hide"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_pack_export_wizard_form" model="ir.ui.view">
+        <field name="name">construction.pack.export.wizard.form</field>
+        <field name="model">construction.pack.export.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Экспорт пакета ЖК">
+                <field name="state" invisible="1"/>
+                <group invisible="state != 'start'">
+                    <group>
+                        <field name="project_id" readonly="1"/>
+                        <field name="pack_code" placeholder="alim"/>
+                        <field name="next_version"/>
+                    </group>
+                    <group>
+                        <field name="key_path"/>
+                    </group>
+                    <label for="notes" string="Что изменилось (каждый пункт с новой строки)" colspan="2"/>
+                    <field name="notes" nolabel="1" colspan="2" placeholder="Новый план блока Б&#10;Исправлен договор, п. 3.3"/>
+                </group>
+                <div invisible="state != 'done'">
+                    <field name="result_html" nolabel="1"/>
+                    <group>
+                        <field name="package" filename="package_name"/>
+                        <field name="package_name" invisible="1"/>
+                        <field name="info_file" filename="info_name"/>
+                        <field name="info_name" invisible="1"/>
+                    </group>
+                </div>
+                <footer>
+                    <button name="action_build" type="object" string="Сформировать пакет"
+                            class="btn-primary" invisible="state != 'start'"/>
+                    <button string="Закрыть" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_pack_import_wizard_form" model="ir.ui.view">
+        <field name="name">construction.pack.import.wizard.form</field>
+        <field name="model">construction.pack.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Пакет данных ЖК">
+                <field name="state" invisible="1"/>
+                <field name="project_id" invisible="1"/>
+                <div invisible="state != 'start'">
+                    <div class="text-muted mb-3">
+                        Пакет от Actually_team добавляет или обновляет ЖК: блоки, квартиры, планы, шаблоны
+                        договоров. Проданные и забронированные квартиры, договоры, оплаты и касса не меняются.
+                        Перед установкой программа покажет, что изменится.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="source" widget="radio" options="{'horizontal': true}"/>
+                            <field name="package" filename="package_name" invisible="source != 'file'"/>
+                            <field name="package_name" invisible="1"/>
+                            <field name="client_code" invisible="source != 'online'" placeholder="alim"/>
+                        </group>
+                        <group>
+                            <field name="update_company"/>
+                            <field name="remove_missing"/>
+                            <field name="force"/>
+                        </group>
+                    </group>
+                </div>
+                <field name="result_html" nolabel="1" invisible="state == 'start'"/>
+                <footer>
+                    <button name="action_check" type="object" string="Проверить пакет" class="btn-primary"
+                            invisible="state != 'start' or source != 'file'"/>
+                    <button name="action_download" type="object" string="Скачать и проверить" class="btn-primary"
+                            invisible="state != 'start' or source != 'online'"/>
+                    <button name="action_apply" type="object" string="Установить" class="btn-primary"
+                            invisible="state != 'preview'"/>
+                    <button name="action_open_project" type="object" string="Открыть ЖК" class="btn-primary"
+                            invisible="state != 'done'"/>
+                    <button string="Закрыть" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_pack_import_wizard" model="ir.actions.act_window">
+        <field name="name">Пакет данных ЖК</field>
+        <field name="res_model">construction.pack.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_pack_import" name="Пакет данных ЖК"
+              parent="construction_core.menu_construction_root"
+              action="action_pack_import_wizard" sequence="997"
+              groups="base.group_system,construction_core.group_construction_admin"/>
+</odoo>
