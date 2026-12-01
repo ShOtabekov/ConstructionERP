@@ -95,7 +95,7 @@ class ConstructionSaleWizard(models.TransientModel):
         default=lambda self: fields.Date.context_today(self) + relativedelta(months=1),
     )
     deposit_usd = fields.Monetary(
-        string="Первый взнос", currency_field="currency_usd_id",
+        string="Сумма первого взноса", currency_field="currency_usd_id",
         compute="_compute_terms",
     )
     installment_usd = fields.Monetary(

@@ -26,6 +26,7 @@ class ConstructionCashWizard(models.TransientModel):
     # Валюта продаж ЖК (*_usd — суммы в ней)
     currency_usd_id = fields.Many2one(
         "res.currency", related="contract_id.project_id.sale_currency_id",
+        string="Валюта договора",
     )
     sale_currency = fields.Selection(related="contract_id.project_id.sale_currency")
     balance_usd = fields.Monetary(

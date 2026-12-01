@@ -80,7 +80,7 @@ class ConstructionReservation(models.Model):
         string="Валюта продаж",
         related="project_id.sale_currency_id",
     )
-    sale_currency = fields.Selection(related="project_id.sale_currency")
+    sale_currency = fields.Selection(related="project_id.sale_currency", string="Код валюты ЖК")
 
     exchange_rate = fields.Float(
         string="USD/TJS Rate",
