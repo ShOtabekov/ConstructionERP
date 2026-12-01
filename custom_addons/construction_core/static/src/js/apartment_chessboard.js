@@ -343,6 +343,15 @@ export class ApartmentChessboard extends Component {
         this.state.card = null;
     }
 
+    open3D() {
+        this.action.doAction({
+            type: "ir.actions.client",
+            tag: "construction_3d_view",
+            name: "3D-вид ЖК",
+            params: { project_id: this.state.project ? Number(this.state.project) : false },
+        });
+    }
+
     async runAction(method) {
         const id = this.state.selectedId;
         if (!id || this.state.busy) {

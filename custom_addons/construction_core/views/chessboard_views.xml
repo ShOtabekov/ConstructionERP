@@ -13,4 +13,12 @@
         sequence="1"
         groups="base.group_user"
     />
+
+    <record id="action_construction_3d_view" model="ir.actions.client">
+        <field name="name">3D-вид ЖК</field>
+        <field name="tag">construction_3d_view</field>
+    </record>
+
+    <menuitem id="menu_construction_3d_view" name="3D-вид ЖК"
+              parent="menu_construction_root" action="action_construction_3d_view" sequence="2"/>
 </odoo>

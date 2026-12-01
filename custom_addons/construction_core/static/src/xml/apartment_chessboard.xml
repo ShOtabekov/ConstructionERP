@@ -14,7 +14,10 @@
                         <span class="o_stat o_state_sold"><b t-esc="stats.sold"/> продано</span>
                         <span t-if="stats.blocked" class="o_stat o_state_blocked"><b t-esc="stats.blocked"/> блок</span>
                     </div>
-                    <button t-if="state.gallery.length" class="btn btn-outline-secondary btn-sm o_gallery_btn ms-auto"
+                    <button class="btn btn-outline-secondary btn-sm ms-auto" t-on-click="open3D">
+                        <i class="fa fa-cube me-1"/> 3D
+                    </button>
+                    <button t-if="state.gallery.length" class="btn btn-outline-secondary btn-sm o_gallery_btn"
                             t-on-click="() => this.openGallery(0)">
                         <i class="fa fa-picture-o me-1"/> Фото ЖК (<t t-esc="state.gallery.length"/>)
                     </button>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="construction_core.View3D">
+        <div class="o_view3d o_action h-100 d-flex flex-column">
+            <div class="o_v3d_bar d-flex align-items-center gap-2 flex-wrap">
+                <h2 class="mb-0 me-2">3D-вид ЖК</h2>
+                <select t-if="state.projects.length > 1" class="form-select form-select-sm o_v3d_select"
+                        t-on-change="onProjectChange">
+                    <option value="" t-att-selected="!state.project">Все ЖК</option>
+                    <t t-foreach="state.projects" t-as="p" t-key="p.id">
+                        <option t-att-value="p.id" t-att-selected="state.project == p.id" t-esc="p.name"/>
+                    </t>
+                </select>
+                <div class="btn-group btn-group-sm" t-if="state.buildings.length > 1">
+                    <button class="btn" t-att-class="!state.building ? 'btn-primary' : 'btn-outline-secondary'"
+                            t-on-click="() => this.setBuilding('')">Все блоки</button>
+                    <t t-foreach="state.buildings" t-as="b" t-key="b.id">
+                        <button class="btn" t-att-class="state.building == b.id ? 'btn-primary' : 'btn-outline-secondary'"
+                                t-on-click="() => this.setBuilding(b.id)" t-esc="b.name"/>
+                    </t>
+                </div>
+                <div class="d-flex align-items-center gap-1 o_v3d_legend">
+                    <t t-foreach="states" t-as="s" t-key="s[0]">
+                        <button class="o_v3d_chip" t-att-class="'o_v3d_' + s[0] + (state.hidden[s[0]] ? ' o_v3d_off' : '')"
+                                t-on-click="() => this.toggleState(s[0])">
+                            <span class="o_v3d_dot"/><t t-esc="s[1]"/>
+                        </button>
+                    </t>
+                </div>
+                <label class="d-flex align-items-center gap-2 small mb-0" t-if="state.topFloor > 1">
+                    Этажи до <b t-esc="state.maxFloor"/>
+                    <input type="range" min="1" t-att-max="state.topFloor" t-att-value="state.maxFloor"
+                           t-on-input="onFloorRange"/>
+                </label>
+                <div class="ms-auto d-flex gap-1">
+                    <button class="btn btn-sm btn-outline-secondary" t-on-click="resetView">
+                        <i class="fa fa-crosshairs me-1"/>Вид по умолчанию
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" t-on-click="openChessboard">
+                        <i class="fa fa-th me-1"/>Шахматка
+                    </button>
+                </div>
+            </div>
+            <div class="o_v3d_body flex-grow-1 d-flex">
+                <div class="o_v3d_canvas flex-grow-1" t-ref="canvas">
+                    <div t-if="state.loading" class="o_v3d_msg"><i class="fa fa-spinner fa-spin"/> Строю 3D…</div>
+                    <div t-if="state.error" class="o_v3d_msg alert alert-warning" t-esc="state.error"/>
+                    <div t-if="state.hover" class="o_v3d_tip"
+                         t-attf-style="left: {{state.hoverX}}px; top: {{state.hoverY}}px;">
+                        <b t-esc="state.hover.name"/><br/>
+                        <t t-if="state.hover.rooms"><t t-esc="state.hover.rooms"/>-комн. · </t>
+                        <t t-esc="state.hover.area"/> м² · <t t-esc="stateLabel(state.hover.state)"/>
+                    </div>
+                    <div class="o_v3d_hint small">Вращение — мышью или пальцем, приближение — колесом или щипком</div>
+                </div>
+                <div t-if="state.card" class="o_v3d_card">
+                    <button class="btn-close float-end" t-on-click="() => this.state.card = null"/>
+                    <span class="o_v3d_badge" t-att-class="'o_v3d_' + state.card.state" t-esc="state.card.state_label"/>
+                    <h4 class="mt-2 mb-1" t-esc="state.card.name"/>
+                    <div class="text-muted small mb-2">№ <t t-esc="state.card.number"/> · <t t-esc="state.card.entrance"/></div>
+                    <div class="o_v3d_plan" t-if="state.card.plan">
+                        <img t-att-src="state.card.plan.url" alt="План этажа"/>
+                        <svg t-if="state.card.plan.points" viewBox="0 0 100 100" preserveAspectRatio="none">
+                            <polygon t-att-points="state.card.plan.points"/>
+                        </svg>
+                        <span t-else="" class="o_v3d_mark"
+                              t-attf-style="left: {{state.card.plan.x}}%; top: {{state.card.plan.y}}%;"/>
+                    </div>
+                    <div class="row g-2 my-2 small">
+                        <div class="col-6" t-if="state.card.rooms">Комнат<br/><b t-esc="state.card.rooms"/></div>
+                        <div class="col-6">Площадь<br/><b><t t-esc="state.card.area_total"/> м²</b></div>
+                        <div class="col-6">Цена за м²<br/><b t-esc="money(state.card.price_per_sqm_usd, state.card.currency)"/></div>
+                        <div class="col-6">Стоимость<br/><b t-esc="money(state.card.total_price_usd, state.card.currency)"/></div>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <t t-foreach="state.card.actions" t-as="a" t-key="a.method">
+                            <button t-att-class="actionClass(a)" t-on-click="() => this.runAction(a.method)" t-esc="a.label"/>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

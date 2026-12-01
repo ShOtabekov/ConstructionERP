@@ -2,6 +2,7 @@ from . import project
 from . import building
 from . import unit_layout
 from . import floor_plan
+from . import building_3d
 from . import entrance
 from . import floor
 from . import apartment
